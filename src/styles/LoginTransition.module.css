@@ -1,4 +1,4 @@
-/* CLAUDE CODE — see LoginTransition.jsx for the phase timeline this pairs with */
+/* see LoginTransition.jsx for the phase timeline this pairs with */
 
 .overlay {
   position: fixed;
@@ -46,18 +46,12 @@
   }
 }
 
-/* CLAUDE CODE — phase 3 ("fadeOut"), simplified per Nigel: after trying a
-   few more elaborate transitions (zooming into the logo's star, a
-   yellow/star-hole reveal, a left-to-right star trail), the final call was
-   to keep it real simple — the logo just fades back out, then the page
-   underneath swaps to Dashboard.
-   Explicitly declaring `opacity: 1` here (not relying on logoIn's
-   finished, now-discarded "forwards" state) matters for the same reason
-   it did in an earlier version of this file: swapping the `animation`
-   shorthand from logoIn to logoFadeOut is a brand-new animation instance,
-   and since logoFadeOut's own keyframes never mention a starting opacity,
-   it would otherwise fall back to .logo's base `opacity: 0` and the image
-   would vanish instantly instead of fading. */
+/* phase 3 ("fadeOut"), simplified per Nigel to just fade the logo back out.
+   Explicitly declaring `opacity: 1` matters because swapping the
+   `animation` shorthand to logoFadeOut starts a brand-new instance, and
+   since its keyframes never mention a starting opacity it would otherwise
+   fall back to .logo's base opacity: 0 and vanish instantly instead of
+   fading. */
 .logoFadeOut {
   opacity: 1;
   animation: logoFadeOut 0.5s ease forwards;

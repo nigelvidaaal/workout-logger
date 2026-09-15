@@ -1,10 +1,5 @@
-// CLAUDE CODE — shared "pre-fill from history" helper for the two different
-// places a set now gets created automatically: adding a brand-new exercise
-// (2 starter sets get built for it right away) and tapping "+ Add Set" on
-// an existing one (1 more set gets appended). Both should repeat the user's
-// last CONFIRMED reps/weight for that exercise name — the same "quick-
-// repeat" idea already used elsewhere in this app — so that lookup lives
-// here once instead of being copy-pasted into exercises.js and sets.js.
+// shared "pre-fill from last confirmed set" lookup used by both the
+// starter-set seeding and the "+ Add Set" append, so it isn't duplicated.
 const pool = require('./db-pg')
 
 // last confirmed reps/weight for this user+exercise name, case-insensitive —

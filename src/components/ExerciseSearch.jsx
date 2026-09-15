@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { searchCatalog, addFavorite, removeFavorite } from "../api/workouts"; // NEW — CLAUDE CODE, favorites
+import { searchCatalog, addFavorite, removeFavorite } from "../api/workouts"; // NEW — favorites
 import styles from "../styles/ExerciseSearch.module.css";
 
 // controlled combobox: parent owns the text value, this owns the search/dropdown state.

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom"; // NEW — CLAUDE CODE bug fix
+import { Link, useNavigate } from "react-router-dom"; // NEW — bug fix
 import {
   getWorkouts,
   createWorkout,
   deleteWorkout,
-  logWorkoutToday, // NEW — CLAUDE CODE bug fix: see handleLogToday below
+  logWorkoutToday, // NEW — bug fix: see handleLogToday below
 } from "../api/workouts";
 import { useAuth } from "../context/AuthContext";
 import styles from "../styles/WorkoutList.module.css";
@@ -17,9 +17,8 @@ export function WorkoutList() {
   const [name, setName] = useState("");
   // isCreating — true while form is submitting, prevents double submissions
   const [isCreating, setIsCreating] = useState(false);
-  // CLAUDE CODE — bug fix: which template's "Set as Workout for Today" is
-  // mid-request, keyed by template id, so only THAT card's button disables
-  // (not every card) and a double-click can't fire two clones at once
+  // bug fix: which template's "Set as Workout for Today" is mid-request,
+  // keyed by template id, so only that card's button disables.
   const [loggingId, setLoggingId] = useState(null);
 
   // the server uses it to know whose workouts to fetch/create/delete
@@ -74,16 +73,9 @@ export function WorkoutList() {
     }
   }
 
-  // CLAUDE CODE — bug fix: this was the actual root cause behind "not saving
-  // a workout" / workouts seeming to reset. "My Workouts" only ever listed
-  // TEMPLATES (see server/routes/workouts.js's GET '/'); the only way to
-  // reach a loggable, dated instance is POST /:id/log-today — but no button
-  // anywhere in the app ever called it. WorkoutDetail.jsx even had a message
-  // telling the user to "use 'Set as Workout for Today' from the list", and
-  // WorkoutList.module.css already had a fully-styled `.logTodayBtn` class —
-  // the button itself was just never added to the JSX. Wired it up here:
-  // clone today's dated workout from this template, then jump straight to
-  // it so the user lands somewhere they can actually add sets.
+  // bug fix: "My Workouts" only ever listed templates, and no button called
+  // POST /:id/log-today, the only way to reach a loggable dated instance —
+  // wired it up here to clone today's workout and jump straight to it.
   async function handleLogToday(templateId) {
     try {
       setLoggingId(templateId);
@@ -141,16 +133,12 @@ export function WorkoutList() {
               >
                 {workout.name}
               </Link>
-              {/* CLAUDE CODE — bug fix: templates have no date (date is
-                  explicitly NULL — see server POST '/'), so `new
-                  Date(workout.date)` was `new Date(null)`, which JS coerces
-                  to the Unix epoch — every card on this page was silently
-                  showing "Jan 1, 1970" here. The CSS for this span was
-                  already deleted (see WorkoutList.module.css's comment) but
-                  the JSX using it never was; removing it now for real. */}
+              {/* bug fix: templates have no date, so `new Date(workout.date)`
+                  coerced to the Unix epoch and every card silently showed
+                  "Jan 1, 1970" here; removing the span for real. */}
             </div>
-            {/* CLAUDE CODE — bug fix: the missing "Set as Workout for
-                Today" button — see handleLogToday above */}
+            {/* bug fix: the missing "Set as Workout for Today" button — see
+                handleLogToday above */}
             <button
               className={styles.logTodayBtn}
               onClick={() => handleLogToday(workout.id)}

@@ -65,13 +65,11 @@ export async function logWorkoutToday(token, templateId) {
   return handleResponse(response, 'Failed to log workout for today')
 }
 
-// GET /api/workouts/history?weekOffset=N — CLAUDE CODE BUG FIX: this function
-// didn't exist at all even though HistoryCalendar.jsx was already importing
-// and calling it — every call threw "not a function", silently caught, so
-// the Dashboard's weekly calendar always rendered empty. weekOffset: 0 =
-// this week, -1 = last week, etc. Each returned day now also carries
-// workout_id (null if nothing was logged that day) so a day box can link
-// straight to that day's dated workout.
+// GET /api/workouts/history?weekOffset=N — bug fix: this function didn't
+// exist, so HistoryCalendar's calls silently failed and the weekly
+// calendar always rendered empty. Each returned day now also carries
+// workout_id (null if nothing logged) so a day box can link to that day's
+// dated workout.
 export async function getWorkoutHistory(token, weekOffset = 0) {
   const response = await fetch(`${BASE_URL}/workouts/history?weekOffset=${weekOffset}`, {
     headers: authHeaders(token)
@@ -116,11 +114,7 @@ export async function deleteExercise(token, id) {
   return handleResponse(response, 'Failed to delete exercise')
 }
 
-// POST /api/sets — add one unconfirmed set to an exercise. CLAUDE CODE —
-// simplified for the "2 imprinted sets" redesign: the server now works out
-// set_number and pre-fills reps/weight from history itself (see
-// server/seed-sets.js), so the only thing the client needs to say is which
-// exercise this new row belongs to.
+// POST /api/sets — add one unconfirmed set to an exercise. 
 export async function createSet(token, exerciseId) {
   const response = await fetch(`${BASE_URL}/sets`, {
     method: 'POST',
@@ -131,9 +125,7 @@ export async function createSet(token, exerciseId) {
   return handleResponse(response, 'Failed to create set')
 }
 
-// PATCH /api/sets/:id — CLAUDE CODE — new: edits an existing set's
-// reps/weight, and/or toggles `completed` (the checkmark). Pass only the
-// fields that changed — the server keeps whatever isn't sent.
+// PATCH /api/sets/:id edits an existing set's reps/weight, and/or toggles `completed` 
 export async function updateSet(token, id, { reps, weight, completed } = {}) {
   const response = await fetch(`${BASE_URL}/sets/${id}`, {
     method: 'PATCH',
@@ -174,11 +166,10 @@ export async function getMuscleVolume(token, range = "today") {
 }
 
 // GET /api/workouts/muscle-sets?range=today|week|month|all
-// CLAUDE CODE BUG FIX: Dashboard.jsx already imported and called this
-// function — it just never existed, which crashed the whole Dashboard
-// module at load time ("doesn't provide an export named: 'getMuscleSets'").
-// Sets per muscle group (not tonnage) — feeds the Muscle Balance boxes'
-// "10-20 sets/week" target.
+// bug fix: Dashboard.jsx already called this function, but it never
+// existed and crashed the whole module at load time. Returns sets per
+// muscle group (not tonnage), feeding the Muscle Balance boxes' "10-20
+// sets/week" target.
 export async function getMuscleSets(token, range = "week") {
   const response = await fetch(
     `${BASE_URL}/workouts/muscle-sets?range=${encodeURIComponent(range)}`,

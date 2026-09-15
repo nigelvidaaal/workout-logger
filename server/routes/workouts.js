@@ -18,17 +18,12 @@ function groupExercisesWithSets(rows) {
 
     // if we haven't seen this exercise id before, make one
     if (!acc[row.exercise_id]) {
-      // CLAUDE CODE — unify muscle_group so the frontend always has ONE
-      // field to read regardless of where an exercise came from. A catalog
-      // exercise's muscle data lives on exercise_catalog (primary_muscles is
-      // a raw dataset name like "lats"), so it's routed through MUSCLE_MAP
-      // to land on the same 10 chart-bucket names the anatomy chart uses. A
-      // custom exercise's muscle_group column is ALREADY one of those final
-      // bucket names (see exercises.js's ALLOWED_MUSCLE_GROUPS) — routing it
-      // through MUSCLE_MAP a second time would look up a key that doesn't
-      // exist (there's no "back": "back" entry) and silently return
-      // undefined, so it's used as-is instead. equipment only ever exists
-      // for a catalog exercise.
+      // unifies muscle_group into one field: a catalog exercise's raw
+      // dataset muscle is routed through MUSCLE_MAP to a chart-bucket name,
+      // while a custom exercise's muscle_group is already one of those
+      // bucket names and used as-is (routing it through MUSCLE_MAP again
+      // would look up a missing key and return undefined). equipment only
+      // ever exists for a catalog exercise.
       const muscleGroup = row.catalog_id
         ? (MUSCLE_MAP[row.primary_muscles?.[0]] ?? null)
         : row.custom_muscle_group
@@ -51,10 +46,9 @@ function groupExercisesWithSets(rows) {
         reps: row.reps,
         weight: row.weight,
         set_number: row.set_number,
-        // CLAUDE CODE — "2 imprinted sets": whether this set has actually
-        // been logged (tapped the checkmark) or is still an editable draft.
-        // See sets.js for the PATCH-time confirm logic and every stats
-        // query in this file for why only completed sets count.
+        // whether this set has been logged (checkmark tapped) or is still
+        // an editable draft — see sets.js's PATCH confirm logic and this
+        // file's stats queries, which only count completed sets.
         completed: row.completed
       })
     }
@@ -192,9 +186,8 @@ router.get('/muscle-volume', requireAuth, async (req, res) => {
     JOIN workouts w ON e.workout_id = w.id
     JOIN exercise_catalog ec ON e.catalog_id = ec.id
     WHERE w.user_id = $1
-      -- CLAUDE CODE — "2 imprinted sets": unconfirmed draft rows (possibly
-      -- null reps/weight) must never count toward tonnage, same reasoning
-      -- everywhere else a stats query touches the sets table.
+      -- unconfirmed draft rows (possibly null reps/weight) must never count
+      -- toward tonnage, same as every other stats query touching sets.
       AND s.completed = true
       ${dateClause}
     GROUP BY ec.id, ec.primary_muscles, ec.secondary_muscles
@@ -246,18 +239,16 @@ router.get('/muscle-sets', requireAuth, async (req, res) => {
     JOIN workouts w ON e.workout_id = w.id
     JOIN exercise_catalog ec ON e.catalog_id = ec.id
     WHERE w.user_id = $1
-      -- CLAUDE CODE — same "don't count drafts" reasoning as /muscle-volume above
+      -- same "don't count drafts" reasoning as /muscle-volume above
       AND s.completed = true
       ${dateClause}
     GROUP BY ec.id, ec.primary_muscles, ec.secondary_muscles
   `, [req.userId])
 
-  // same custom-exercise gap/fix as /muscle-volume above, just counting
-  // sets instead of tonnage. CLAUDE CODE — re-fixed a "set_countz" typo
-  // here (extra "z") that had crept back in: mergeGroupAmounts(sets,
-  // customResult.rows, 'set_count') below looks up row['set_count'], so the
-  // mismatched alias silently made every custom exercise's contribution
-  // NaN, corrupting the Muscle Balance stats the same way it did before.
+  // same custom-exercise fix as /muscle-volume above, counting sets
+  // instead of tonnage — also fixes a recurring "set_countz" alias typo
+  // that made mergeGroupAmounts read undefined and corrupt the Muscle
+  // Balance stats.
   const customResult = await pool.query(`
     SELECT
       e.muscle_group,
@@ -375,8 +366,8 @@ router.get('/history', requireAuth, async (req, res) => {
         AND w.is_template = false
         AND DATE(w.date AT TIME ZONE 'UTC' AT TIME ZONE '${APP_TIMEZONE}') = day_series.day
       LEFT JOIN exercises e ON e.workout_id = w.id
-      -- CLAUDE CODE — only confirmed sets count toward a day's "did I train"
-      -- history, same reasoning as every other stats query in this file
+      -- only confirmed sets count toward a day's "did I train" history,
+      -- same reasoning as every other stats query in this file
       LEFT JOIN sets s ON s.exercise_id = e.id AND s.completed = true
       GROUP BY day_series.day
       ORDER BY day_series.day
@@ -405,10 +396,10 @@ router.get('/:id', requireAuth, async (req, res) => {
   // JOIN query — pulls exercises and their sets in one database call
   // LEFT JOIN ensures exercises with no sets yet are still included
   // aliases (AS exercise_id etc) prevent column name collisions between tables
-  // CLAUDE CODE — re-added the exercise_catalog join (was missing from this
-  // query even though groupExercisesWithSets/the frontend both already
-  // expect a unified muscle_group + equipment — restored here rather than
-  // built fresh) and added sets.completed for the "2 imprinted sets" feature.
+  // re-added the exercise_catalog join (missing even though
+  // groupExercisesWithSets/the frontend already expect a unified
+  // muscle_group + equipment) and added sets.completed for the "2
+  // imprinted sets" feature.
   const rowsResult = await pool.query(`
     SELECT
       exercises.id AS exercise_id,
@@ -453,8 +444,8 @@ router.get('/progress/:exerciseName', requireAuth, async(req, res) => {
     JOIN workouts ON exercises.workout_id = workouts.id
     WHERE exercises.name = $1
     AND workouts.user_id = $2
-    -- CLAUDE CODE — draft/unconfirmed sets shouldn't show up as a "max
-    -- weight this session" data point on the progress chart
+    -- draft/unconfirmed sets shouldn't show up as a "max weight this
+    -- session" data point on the progress chart
     AND sets.completed = true
     GROUP BY workouts.date
     ORDER BY workouts.date ASC

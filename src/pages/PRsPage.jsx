@@ -4,10 +4,8 @@ import { getPRSummary, getTiers } from "../api/workouts";
 import { TierModal } from "../components/TierModal";
 import styles from "../styles/PRsPage.module.css";
 
-// CLAUDE CODE — CHANGE 2 (part 2): same tier-number -> image mapping as
-// Dashboard.jsx's achievement cards. Kept local rather than shared since
-// there's no shared-constants file for the frontend yet — worth extracting
-// if a third page ends up needing it.
+// Same tier-number -> image mapping as Dashboard.jsx; kept local since there's
+// no shared-constants file yet — worth extracting if a third page needs it.
 const TIER_IMAGES = {
   1: "/achievements picture/tier_1.png",
   2: "/achievements picture/tier_2.png",
@@ -45,11 +43,8 @@ export function PRsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // CLAUDE CODE — CHANGE 2 (part 2): given a tier number, returns every
-  // exercise that has unlocked it (an exercise "hits" a tier if that tier
-  // shows up in its own achievements array — see server/routes/workouts.js
-  // pr-summary), enriched with best weight + total PR count so the modal
-  // has more to show than just a bare name.
+  // returns every exercise that has unlocked the given tier, enriched with
+  // best weight + PR count so the modal has more to show than a bare name.
   function getExercisesForTier(tierNumber) {
     return exercises
       .filter((ex) => ex.achievements.some((a) => a.tier === tierNumber))
@@ -64,14 +59,8 @@ export function PRsPage() {
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error}</div>;
 
-  // CLAUDE CODE — CHANGE 2 (part 2): this page used to be exercise-first (a
-  // grid of exercises; clicking one opened ITS badges/PRs). Nigel's new
-  // design flips it to tier-first: every one of the 7 tiers always gets a
-  // card; clicking an unlocked one pops a modal listing which exercises
-  // earned it, instead of the old per-exercise modal. Unlike the Dashboard's
-  // horizontally-scrolling achievement row, this is a vertical stack running
-  // First PR (lowest tier) at the top down to Goat (highest) at the bottom —
-  // ascending order, opposite of Dashboard's.
+  // Redesigned from exercise-first to tier-first: every tier always gets a
+  // card, and clicking an unlocked one lists which exercises earned it.
   const allTierCards = [...tiers].sort((a, b) => a.tier - b.tier);
 
   return (

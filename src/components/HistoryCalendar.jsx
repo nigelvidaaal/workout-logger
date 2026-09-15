@@ -3,7 +3,7 @@
 // day, with a dot on any day a workout was logged and a highlight on
 // today. weekOffset lets the user page backward through past weeks.
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom"; // NEW — CLAUDE CODE bug fix: lets a day link to its workout
+import { useNavigate } from "react-router-dom"; // NEW — bug fix: lets a day link to its workout
 import { useAuth } from "../context/AuthContext";
 import { getWorkoutHistory } from "../api/workouts";
 import { buildHistoryWeek } from "../utils/historyWeek";
@@ -100,11 +100,9 @@ export function HistoryCalendar() {
       ) : (
         <div className={styles.week}>
           {week.map((day) => {
-            // CLAUDE CODE — bug fix: a day with a workout_id has SOMETHING
-            // logged for it (even just exercises with no sets yet, from
-            // "Set as Workout for Today") — clickable so the user always has
-            // a way back to it, instead of it becoming unreachable the
-            // moment they navigate away from WorkoutDetail.
+            // bug fix: a day with a workout_id has something logged (even just
+            // exercises with no sets, from "Set as Workout for Today"), so it's
+            // clickable rather than becoming unreachable once you navigate away.
             const clickable = day.workoutId != null;
             return (
               <button

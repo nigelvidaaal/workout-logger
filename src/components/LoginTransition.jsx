@@ -1,18 +1,6 @@
-// CLAUDE CODE — Phase 3 ad-hoc: the post-login "success" animation Nigel
-// asked for. Login.jsx renders THIS in place of the form once the server
-// confirms the login worked, instead of navigating to "/" right away.
-//
-// It's a timed sequence of 3 phases, driven by plain setTimeout — there's
-// no user interaction during this, so we don't need anything fancier:
-//   1. "buffering" — a small spinner, like a request is still in flight
-//   2. "logo"      — the spinner fades out, the Persist mark fades/scales in
-//   3. "fadeOut"   — the mark just fades back out (see .logoFadeOut in
-//                    LoginTransition.module.css) — real simple, no zoom or
-//                    wipe, per Nigel's final call after a few fancier
-//                    versions of this transition
-// Right as the fade-out finishes, onDone() fires — Login.jsx uses that to
-// navigate("/"), so the swap to the real Dashboard underneath happens at
-// the exact moment the logo has fully disappeared.
+// Post-login "success" animation: Login.jsx renders this in place of the form
+// once login is confirmed, and calls onDone() (which navigates to "/") right
+// as the fade-out finishes so the swap to Dashboard happens exactly then.
 import { useEffect, useState } from "react";
 import styles from "../styles/LoginTransition.module.css";
 

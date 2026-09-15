@@ -2,10 +2,8 @@ import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import styles from "../styles/TierModal.module.css";
 
-// CLAUDE CODE — CHANGE 2 (part 2): replaces the old per-exercise
-// ExerciseModal (deleted — it's now unused). That modal answered "what has
-// THIS exercise earned?"; PRsPage.jsx is now tier-first, so this modal
-// answers the inverse question instead: "which exercises earned THIS tier?"
+// Replaces the old per-exercise ExerciseModal: PRsPage.jsx is now tier-first,
+// so this answers "which exercises earned THIS tier?" instead.
 export function TierModal({ tier, exercises, onClose }) {
   // close on Escape key — same pattern as the old ExerciseModal
   useEffect(() => {

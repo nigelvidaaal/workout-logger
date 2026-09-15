@@ -55,9 +55,9 @@
   gap: 0.5rem;
 }
 
-/* CLAUDE CODE — bug fix: .day is now a <button> (a day with something
-   logged navigates to that workout) instead of a plain <div>, so it needs
-   the usual native-button reset on top of its existing layout rules. */
+/* bug fix: .day is now a <button> (a day with something logged navigates
+   to that workout) instead of a plain <div>, so it needs the usual
+   native-button reset on top of its existing layout rules. */
 .day {
   display: flex;
   flex-direction: column;

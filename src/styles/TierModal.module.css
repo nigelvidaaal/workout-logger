@@ -1,6 +1,6 @@
-/* CLAUDE CODE — CHANGE 2 (part 2): modal chrome (backdrop/panel/closeBtn)
-   copied from the old ExerciseModal.module.css (now deleted) — same base
-   dialog pattern, new content underneath for the tier -> exercises list. */
+/* modal chrome copied from the old ExerciseModal.module.css (now deleted)
+   — same base dialog pattern, new content underneath for the tier ->
+   exercises list. */
 .backdrop {
   position: fixed;
   inset: 0;

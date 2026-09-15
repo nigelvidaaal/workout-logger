@@ -3,13 +3,10 @@
   margin: 0 auto;
 }
 
-/* CLAUDE CODE — CHANGE 2 (part 2): same rectangular blurred-image card
-   language as Dashboard.module.css's .achievementGrid/.achievementCard, but
-   stacked vertically (full-width rows, First PR to Goat top-to-bottom)
-   instead of a horizontally-scrolling row — per Nigel: "it should be
-   'stacked' like the image provided". Kept as its own copy (not a shared
-   class) since CSS Modules scope per-file already; Nigel may re-tune these
-   values directly, same as he did on the Dashboard versions. */
+/* same blurred-image card language as Dashboard.module.css's
+   .achievementCard, but stacked vertically (full-width rows) instead of a
+   horizontally-scrolling row, per Nigel: "it should be 'stacked' like the
+   image provided". */
 .tierGrid {
   display: flex;
   flex-direction: column;
@@ -88,6 +85,6 @@
   font-size: 0.95rem;
 }
 
-/* CLAUDE CODE — no mobile flex-basis override needed here (unlike
-   Dashboard's horizontally-scrolling row): .tierCard is already full-width
-   at every breakpoint since this is a vertical stack. */
+/* no mobile flex-basis override needed here (unlike Dashboard's
+   horizontally-scrolling row): .tierCard is already full-width at every
+   breakpoint since this is a vertical stack. */

@@ -8,14 +8,10 @@ const { getLastConfirmedSet } = require('../seed-sets')
 
 // POST (add)
 // full URL: POST /api/sets
-// CLAUDE CODE — "2 imprinted sets" redesign: this used to take
-// {exerciseId, reps, weight, set_number} straight from a popup add-set
-// form. That form is gone — "+ Add Set" now just appends ONE more
-// unconfirmed row (completed: false), the server works out its set_number
-// and pre-fills reps/weight from history itself, same as the 2 starter sets
-// a brand-new exercise gets (see seed-sets.js). No PR-check here anymore —
-// an unconfirmed set hasn't been "logged" yet, so PR/achievement detection
-// moved to PATCH, at the moment the user actually taps the checkmark.
+// "+ Add Set" now appends one unconfirmed row (completed: false) with
+// set_number and reps/weight worked out server-side from history, same as
+// a new exercise's starter sets (seed-sets.js) — PR/achievement checks
+// moved to PATCH since an unconfirmed set isn't "logged" yet.
 router.post('/', requireAuth, async (req, res) => {
   const { exerciseId } = req.body
 
@@ -63,15 +59,9 @@ router.post('/', requireAuth, async (req, res) => {
 
 // PATCH (update)
 // full URL: PATCH /api/sets/:id
-// CLAUDE CODE — extended for the "2 imprinted sets" redesign: still updates
-// reps/weight (e.g. editing an already-logged set), but now also accepts
-// `completed` — this is the checkmark toggle. PR/achievement detection
-// used to run at set-creation time (old POST /); it now runs here, and only
-// on the false → true transition, since that's the moment a set actually
-// becomes "logged". Toggling back to false (un-confirming, e.g. a misclick)
-// removes any PR record that pointed at this set, the same cleanup DELETE
-// /:id below already does before removing a set outright — already-unlocked
-// achievements are never revoked either way, matching that same precedent.
+// also accepts `completed` (the checkmark toggle) — PR/achievement checks
+// now run here on the false→true transition, and un-confirming deletes any
+// PR the set earned, same as DELETE /:id already does before removing it.
 router.patch('/:id', requireAuth, async (req, res) => {
   // id — which set to update (from URL)
   const { id } = req.params

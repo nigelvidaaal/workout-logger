@@ -39,12 +39,7 @@ async function setup() {
     -- so this ALTER is what actually adds the column there. Safe to rerun.
     ALTER TABLE exercises ADD COLUMN IF NOT EXISTS muscle_group TEXT;
 
-    -- CLAUDE CODE — "2 imprinted sets" feature: reps/weight are nullable now
-    -- because a set can exist as an unconfirmed draft row (completed: false)
-    -- before the user has typed anything into it — see seed-sets.js and
-    -- server/routes/sets.js. completed defaults to true so this definition
-    -- still matches a totally fresh database's expectations for old-style
-    -- "every set that exists was already logged" rows.
+    
     CREATE TABLE IF NOT EXISTS sets (
       id SERIAL PRIMARY KEY,
       exercise_id INTEGER NOT NULL,
@@ -56,11 +51,7 @@ async function setup() {
     );
 
     -- CREATE TABLE IF NOT EXISTS above is a no-op against the already-existing
-    -- prod table, so these ALTERs are what actually apply the change there —
-    -- same pattern as the muscle_group/catalog_id ALTERs elsewhere in this
-    -- file. Existing rows all default to completed = true, so every set ever
-    -- actually logged before this migration stays "confirmed" and keeps
-    -- counting toward stats exactly as it did before.
+    -- prod table
     ALTER TABLE sets ADD COLUMN IF NOT EXISTS completed BOOLEAN NOT NULL DEFAULT true;
     ALTER TABLE sets ALTER COLUMN reps DROP NOT NULL;
     ALTER TABLE sets ALTER COLUMN weight DROP NOT NULL;
@@ -112,12 +103,10 @@ async function setup() {
       UNIQUE (user_id, date)
     );
 
-    -- CLAUDE CODE — favorites (60/40 split, my 40%: "a favorite icon when
-    -- searching up a muscle group"). One row per user+catalog exercise;
-    -- UNIQUE stops the star from creating duplicates on a double-click/
-    -- retried request. Scoped to catalog exercises for now (not custom
-    -- ones) since that's what the search dropdown this feeds actually
-    -- lists matches from.
+    -- favorites: one row per user+catalog exercise; UNIQUE stops a
+    -- double-click/retried request from creating duplicates, and it's
+    -- scoped to catalog exercises since that's what the search dropdown
+    -- this feeds lists matches from.
     CREATE TABLE IF NOT EXISTS favorites (
       id SERIAL PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id),

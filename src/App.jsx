@@ -28,12 +28,10 @@ function App() {
   // ProtectedRoute anyway, so all three only render once someone's logged in
   const { user } = useAuth();
 
-  // CLAUDE CODE — Login/Register get the full-screen mockup look with no
-  // top bar at all, rather than the Navbar's Login/Register links sitting
-  // redundantly above the Login/Register FORM. Applied to both (not just
-  // Login) since they share the same redesigned Auth.module.css — showing
-  // the bar on one but not the other would look like a layout regression
-  // when navigating between them.
+  // Login/Register get the full-screen mockup look with no top bar,
+  // avoiding the Navbar's redundant Login/Register links above the form;
+  // applied to both since they share Auth.module.css, so showing the bar
+  // on only one would look like a regression.
   const location = useLocation();
   const hideNavbar =
     location.pathname === "/login" || location.pathname === "/register";

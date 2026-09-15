@@ -36,11 +36,9 @@ export function Register() {
   }
 
   return (
-    // CLAUDE CODE — Auth.module.css was redesigned for Login's new look
-    // (Nigel's mockup); .container/.title don't exist in it anymore, so
-    // this got the same .page/.card/.logoImg structure to match —
-    // otherwise this page would render unstyled. No behavior changed here,
-    // layout/classes only.
+    // Auth.module.css was redesigned for Login's new look and no longer has
+    // .container/.title, so this uses the same .page/.card/.logoImg structure
+    // to match — otherwise it would render unstyled. Layout/classes only.
     <div className={styles.page}>
       <div className={styles.card}>
         <img

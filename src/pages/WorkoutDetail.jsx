@@ -44,12 +44,9 @@ export function WorkoutDetail() {
   // confetti effect when hitting a PR
   const [celebration, setCelebration] = useState(null);
 
-  // CLAUDE CODE — exercise-card redesign: the old always-visible "Delete"
-  // text button on every card is now tucked behind a "..." menu (matches
-  // Nigel's reference). openMenuId tracks which exercise's menu is open (an
-  // id, or null) — only one at a time. confirmingDeleteExercise holds the
-  // {id, name} pending confirmation once "Delete Exercise" is tapped in that
-  // menu; reuses the same ConfirmModal built for the logout confirmation.
+  // the old always-visible "Delete" button is now tucked behind a "..." menu;
+  // openMenuId tracks which exercise's menu is open (only one at a time), and
+  // confirmingDeleteExercise holds the pending {id, name} once tapped there.
   const [openMenuId, setOpenMenuId] = useState(null);
   const [confirmingDeleteExercise, setConfirmingDeleteExercise] =
     useState(null);
@@ -69,14 +66,8 @@ export function WorkoutDetail() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [openMenuId]);
 
-  // CLAUDE CODE — "2 imprinted sets" redesign: the separate Reps/Weight/
-  // Set# popup form (newSet/handleAddSet/handleOpenAddSet) is gone. Every
-  // set row is now inline-editable directly in the card, and `drafts` holds
-  // in-progress typing that hasn't been saved to the server yet — keyed by
-  // set id, e.g. { [setId]: { reps: "8", weight: "135" } }. A field with no
-  // entry here just falls back to whatever the server last returned for it
-  // (see resolveFieldValue below). Cleared for a set once its value is
-  // confirmed or successfully auto-saved.
+  // in-progress typing that hasn't been saved yet, keyed by set id — falls
+  // back to the server's value when there's no entry (see resolveFieldValue).
   const [drafts, setDrafts] = useState({});
 
   // token comes from auth context — passed to every API call
@@ -180,11 +171,8 @@ export function WorkoutDetail() {
     }
   }
 
-  // CLAUDE CODE — "2 imprinted sets" redesign: resolves what a set's field
-  // should actually show/save — an in-progress local draft if the user has
-  // typed into it, otherwise whatever the server last returned. Converts to
-  // a number (or null for blank/invalid), since reps/weight are stored as
-  // numbers (or null, for a still-empty draft row) on the server.
+  // resolves what a set's field should show/save — a local draft if typed
+  // into, otherwise the server's value — converted to a number, or null.
   function resolveFieldValue(set, field) {
     const draftValue = drafts[set.id]?.[field];
     const raw = draftValue !== undefined ? draftValue : set[field];
@@ -429,11 +417,8 @@ export function WorkoutDetail() {
           <div className={styles.exerciseHeader}>
             <div className={styles.exerciseTitleWrap}>
               <h3 className={styles.exerciseName}>{exercise.name}</h3>
-              {/* CLAUDE CODE — muscle_group is now populated for EVERY
-                  exercise (custom or catalog — see the server's GET /:id),
-                  equipment only ever for a catalog one. Either tag is
-                  simply omitted rather than shown empty/fake when its data
-                  isn't there (e.g. a custom exercise never has equipment). */}
+              {/* muscle_group/equipment tags are simply omitted when there's no data
+                  for them, rather than shown empty. */}
               {(exercise.muscle_group || exercise.equipment) && (
                 <div className={styles.tagRow}>
                   {exercise.muscle_group && (
@@ -480,17 +465,10 @@ export function WorkoutDetail() {
             <p className={styles.emptyMessage}>No sets yet.</p>
           )}
 
-          {/* CLAUDE CODE — "2 imprinted sets" redesign: a new exercise now
-              arrives with 2 of these rows already built (server-side, see
-              seed-sets.js), inline-editable from the start — no more
-              separate Reps/Weight/Set# popup form. reps/weight render as
-              real <input> elements (still boxed to look like the earlier
-              static display), and the checkmark is now a real toggle
-              button: tap to confirm/log the set (disabled until both
-              fields resolve to a real number), tap again to un-confirm —
-              bidirectional on purpose, so a misclick doesn't need a
-              delete-and-redo to fix. Delete (×) still removes the row
-              entirely regardless of confirmed state. */}
+          {/* a new exercise arrives with 2 of these rows already built
+              server-side (seed-sets.js), inline-editable from the start; the
+              checkmark toggles confirm/un-confirm bidirectionally so a
+              misclick doesn't need a delete-and-redo to fix. */}
           {exercise.sets.map((set) => {
             const reps = resolveFieldValue(set, "reps");
             const weight = resolveFieldValue(set, "weight");

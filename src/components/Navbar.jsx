@@ -14,10 +14,7 @@ export function Navbar({ aiOpen, onToggleAI }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  // CLAUDE CODE — punch list: "are you sure you want to log out?" The
-  // LogOut icon button no longer calls handleLogout directly — it just
-  // opens this confirmation, and the actual logout only happens if the
-  // user confirms in the modal below.
+  // logout modal pop
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   function handleLogout() {
@@ -28,77 +25,81 @@ export function Navbar({ aiOpen, onToggleAI }) {
 
   return (
     <>
-    <nav className={styles.navbar}>
-      <Link to="/" className={styles.brand}>
-        <div>
-          <img
-            src="/persist_logo_trans.png"
-            alt="Persist logo"
-            className={styles.logoImg}
-          />
-        </div>
-        <span className={styles.brandName}>Persist</span>
-      </Link>
+      <nav className={styles.navbar}>
+        <Link to="/" className={styles.brand}>
+          <div>
+            <img
+              src="/persist_logo_trans.png"
+              alt="Persist logo"
+              className={styles.logoImg}
+            />
+          </div>
+          <span className={styles.brandName}>Persist</span>
+        </Link>
 
-      {/* the 4 page links used to live here too — they now live in the
+        {/* the 4 page links used to live here too — they now live in the
           desktop Sidebar and the mobile BottomNav instead, so this bar is
           just branding + account actions on every screen size */}
-      {user ? (
-        <div className={styles.actions}>
-          {/* aiTrigger (CSS) hides this on mobile — the new BottomNav's
+        {user ? (
+          <div className={styles.actions}>
+            {/* aiTrigger (CSS) hides this on mobile — the new BottomNav's
               center icon is the AI trigger there instead. Desktop has no
               BottomNav, so this stays the only way to open it there. */}
-          <button
-            type="button"
-            className={`${styles.iconBtn} ${styles.aiTrigger} ${aiOpen ? styles.iconBtnActive : ""}`}
-            onClick={onToggleAI}
-            aria-label={aiOpen ? "Close AI helper" : "Open AI helper"}
-          >
-            <div className={styles.aiBg}>
-              <img src="/ai_logo_trans.png" alt="" className={styles.aiIcon} />
-            </div>
-          </button>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            onClick={() => setConfirmingLogout(true)}
-            aria-label="Log out"
-          >
-            <LogOut size={20} strokeWidth={2} />
-          </button>
-        </div>
-      ) : (
-        <div className={styles.actions}>
-          <NavLink
-            to="/login"
-            className={({ isActive }) =>
-              isActive ? styles.active : styles.navLink
-            }
-          >
-            Login
-          </NavLink>
-          <NavLink
-            to="/register"
-            className={({ isActive }) =>
-              isActive ? styles.active : styles.navLink
-            }
-          >
-            Register
-          </NavLink>
-        </div>
-      )}
-    </nav>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.aiTrigger} ${aiOpen ? styles.iconBtnActive : ""}`}
+              onClick={onToggleAI}
+              aria-label={aiOpen ? "Close AI helper" : "Open AI helper"}
+            >
+              <div className={styles.aiBg}>
+                <img
+                  src="/ai_logo_trans.png"
+                  alt=""
+                  className={styles.aiIcon}
+                />
+              </div>
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => setConfirmingLogout(true)}
+              aria-label="Log out"
+            >
+              <LogOut size={20} strokeWidth={2} />
+            </button>
+          </div>
+        ) : (
+          <div className={styles.actions}>
+            <NavLink
+              to="/login"
+              className={({ isActive }) =>
+                isActive ? styles.active : styles.navLink
+              }
+            >
+              Login
+            </NavLink>
+            <NavLink
+              to="/register"
+              className={({ isActive }) =>
+                isActive ? styles.active : styles.navLink
+              }
+            >
+              Register
+            </NavLink>
+          </div>
+        )}
+      </nav>
 
-    {confirmingLogout && (
-      <ConfirmModal
-        title="Log out?"
-        message="You'll need to log back in to see your workouts again."
-        confirmLabel="Log out"
-        cancelLabel="Cancel"
-        onConfirm={handleLogout}
-        onCancel={() => setConfirmingLogout(false)}
-      />
-    )}
+      {confirmingLogout && (
+        <ConfirmModal
+          title="Log out?"
+          message="You'll need to log back in to see your workouts again."
+          confirmLabel="Log out"
+          cancelLabel="Cancel"
+          onConfirm={handleLogout}
+          onCancel={() => setConfirmingLogout(false)}
+        />
+      )}
     </>
   );
 }

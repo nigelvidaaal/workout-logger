@@ -52,11 +52,9 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* CLAUDE CODE — CHANGE 2 (part 1) redesign: rectangular cards (soft
-   corners via var(--border-radius), same as every other container in the
-   app) with the tier's own picture as a blurred backdrop and the tier name
-   in accent orange over top — the blur is what makes the orange text
-   legible regardless of what's in the source image, rather than needing a
+/* redesign: cards use the tier's own picture as a blurred backdrop with
+   the tier name in accent orange over top — the blur is what makes the
+   orange text legible regardless of the source image, instead of a
    separate dark overlay. */
 .achievementCard {
   position: relative;
@@ -102,9 +100,9 @@
   padding: 0 1rem;
   text-align: center;
   color: var(--accent);
-  /* CLAUDE CODE — Chakra Petch Medium, per Nigel's spec for achievement
-     tier names specifically (the font-family itself is now global — see
-     index.css body) */
+  /* Chakra Petch Medium, per Nigel's spec for achievement tier names
+     specifically (the font-family itself is now global — see index.css
+     body) */
   font-weight: 500;
   font-size: 2.5rem;
   text-transform: uppercase;
@@ -227,11 +225,9 @@
     padding: 1.5rem 1rem;
   }
 
-  /* CLAUDE CODE — narrower than the 340px desktop width so part of the
-     next card still peeks into view (a visual hint that the row scrolls),
-     but wide enough for the 1.7rem tier-name text — including the longest
-     one, "EYES IN THE SKY, GAZING FAR.." — to stay readable rather than
-     wrapping awkwardly. */
+  /* narrower than the 340px desktop width so part of the next card peeks
+     into view as a scroll hint, but still wide enough for the longest
+     tier name to stay readable rather than wrapping awkwardly. */
   .achievementCard,
   .moreCard {
     flex-basis: 260px;

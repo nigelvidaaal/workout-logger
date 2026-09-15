@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 // renamed import; lets you import something under a different local name.
 import { login as loginApi } from "../api/auth";
 import { useAuth } from "../context/AuthContext";
-import { LoginTransition } from "../components/LoginTransition"; // CLAUDE CODE — post-login zoom animation
+import { LoginTransition } from "../components/LoginTransition"; // post-login zoom animation
 import styles from "../styles/Auth.module.css";
 
 export function Login() {
@@ -12,15 +12,12 @@ export function Login() {
   // error — to show "Invalid credentials" if login fails
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // CLAUDE CODE — bumped by 1 on every failed attempt. Passed to the form
-  // as a `key` below, which forces React to remount it — that's what lets
-  // the shake CSS animation replay on a SECOND wrong attempt in a row. If
-  // we just toggled a boolean instead, the form's class name wouldn't
-  // change between two failed attempts, and a CSS animation never restarts
-  // just because the class attribute was set to the same value it already had.
+  // bumped on every failed attempt and passed as the form's `key` below,
+  // forcing a remount so the shake animation replays on repeated failures
+  // (a boolean wouldn't change the class between two failed attempts).
   const [shakeCount, setShakeCount] = useState(0);
-  // CLAUDE CODE — true once the server confirms login; while true, the
-  // whole form is replaced by the full-screen success animation
+  // true once the server confirms login; while true, the whole form is
+  // replaced by the full-screen success animation
   const [transitioning, setTransitioning] = useState(false);
 
   // login — this is the function FROM AuthContext (renamed to avoid clashing
@@ -46,24 +43,21 @@ export function Login() {
       // login() comes from useAuth() — it's the function in AuthContext
       login(response.token, response.username);
 
-      // CLAUDE CODE — don't navigate yet. LoginTransition takes over the
-      // screen and calls navigate("/") itself once its animation finishes
-      // (see onDone below) — that's what makes the zoom-then-reveal work.
+      // don't navigate yet — LoginTransition takes over the screen and
+      // calls navigate("/") itself once its animation finishes (see onDone).
       setTransitioning(true);
     } catch (err) {
       // catch error
       setError(err.message);
-      // CLAUDE CODE — re-trigger the shake/red-highlight animation (see
-      // shakeCount's comment above for why this needs to be a counter,
-      // not just a boolean)
+      // re-trigger the shake/red-highlight animation (see shakeCount above)
       setShakeCount((count) => count + 1);
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  // CLAUDE CODE — swap the whole page for the animation once login
-  // succeeds; LoginTransition calls this back when it's done
+  // swap the whole page for the animation once login succeeds;
+  // LoginTransition calls this back when it's done
   if (transitioning) {
     return <LoginTransition onDone={() => navigate("/")} />;
   }

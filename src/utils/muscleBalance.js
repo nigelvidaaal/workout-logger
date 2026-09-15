@@ -4,15 +4,11 @@
 // accent as it approaches the "Target: 10-20 sets/week" hint shown above
 // the grid.
 //
-// CLAUDE CODE — bug fix: this file previously still had the OLD
-// tonnage/mostTrained/needsWork implementation, from before the Phase 3
-// Part 2 redesign — but Dashboard.jsx (and its CSS/JSX comments) had
-// already moved on to expecting THIS shape: a flat array of all 10 groups,
-// each `{ value, label, setsPerWeek, color }`. Calling `.map()` on the old
-// `{ mostTrained, needsWork }` object crashed the Dashboard. setsByGroup is
-// what getMuscleSets() returns: { group: setsPerWeek }, only present for
-// groups with at least one logged, catalog-linked set this period —
-// untouched groups are simply missing keys, not present with a value of 0.
+// bug fix: this file still had the old tonnage/mostTrained/needsWork shape
+// while Dashboard.jsx already expected a flat array of all 10 groups, so
+// calling .map() on the old object crashed it. setsByGroup (from
+// getMuscleSets()) only has keys for groups with at least one logged set
+// this period — untouched groups are simply missing, not zero.
 import { MUSCLE_GROUPS } from '../constants/muscleGroups';
 
 // the low end of the target range — used as the "fully on target" point for

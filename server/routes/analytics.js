@@ -34,9 +34,7 @@ router.get('/volume', requireAuth, async (req, res) => {
     JOIN exercises e ON s.exercise_id = e.id
     JOIN workouts w ON e.workout_id = w.id
     WHERE w.user_id = $1
-      -- CLAUDE CODE — "2 imprinted sets": an unconfirmed draft row (possibly
-      -- null reps/weight) must never count toward volume, same reasoning as
-      -- every other stats query in this app
+      -- unconfirmed draft rows never count toward volume
       AND s.completed = true
       ${LOWER_BOUND_CLAUSES[range]}
     GROUP BY bucket

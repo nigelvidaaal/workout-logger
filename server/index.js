@@ -34,7 +34,7 @@ app.use('/api/prs', prRouter)
 app.use('/api/achievements', achievementsRouter)
 app.use('/api/catalog', catalogRouter)
 app.use('/api/analytics', analyticsRouter)
-app.use('/api/favorites', favoritesRouter) // NEW — CLAUDE CODE
+app.use('/api/favorites', favoritesRouter) // NEW
 
 // ai chat helper
 app.use('/api/ai', aiRouter)

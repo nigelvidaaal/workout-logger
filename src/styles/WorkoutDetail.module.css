@@ -27,16 +27,8 @@
   margin-bottom: 1.5rem;
 }
 
-/* CLAUDE CODE — bug fix: without this, .headerInfo had no size limit of its
-   own, so when it's in "rename" mode the .renameInputWrap inside it (which
-   has flex: 1) had nothing to shrink AGAINST — it just kept growing until
-   .headerInfo (and the whole rename row) filled the entire header, leaving
-   no room for .deleteWorkoutBtn beside it and forcing it onto its own line.
-   flex: 1 here gives .headerInfo a real, shrinkable share of .header's
-   width instead of an unbounded one; min-width: 0 is what actually lets it
-   shrink below the input's intrinsic width (same reasoning as the other
-   min-width: 0 fixes in this file). .deleteWorkoutBtn gets flex-shrink: 0
-   so it always keeps its own natural size rather than getting squeezed. */
+/* bug fix: without a real shrinkable flex share here, the rename input grew
+   unbounded and pushed .deleteWorkoutBtn onto its own line. */
 .headerInfo {
   flex: 1;
   min-width: 0;
@@ -66,13 +58,10 @@
   color: var(--accent);
 }
 
-/* CLAUDE CODE — redesigned per Nigel's reference screenshot: no more
-   separate "Save"/"Cancel" text buttons. The input itself carries a small
-   pencil icon inside its own right edge (purely decorative — just a visual
-   cue that this field is editable/being edited), and there's a single
-   checkmark button to confirm. Escape/Enter on the input still cancel/save
-   from the keyboard even though there's no visible Cancel button anymore
-   (see the onKeyDown handler in WorkoutDetail.jsx). */
+/* redesigned per Nigel's reference screenshot: no more separate "Save"/
+   "Cancel" text buttons, just a decorative pencil icon and a single
+   checkmark to confirm (Escape/Enter still cancel/save from the keyboard,
+   see WorkoutDetail.jsx's onKeyDown handler). */
 .renameRow {
   display: flex;
   align-items: center;
@@ -147,9 +136,8 @@
 }
 
 .deleteWorkoutBtn {
-  /* CLAUDE CODE — pairs with .headerInfo's flex: 1 above: this keeps its
-     own natural content size and never gets squeezed or wrapped, so it
-     stays beside the rename row no matter how narrow the screen gets. */
+  /* pairs with .headerInfo's flex: 1 above so this keeps its own natural
+     size and stays beside the rename row at any width. */
   flex-shrink: 0;
   white-space: nowrap;
   background: transparent;
@@ -174,13 +162,6 @@
 
 .input {
   flex: 1;
-  /* CLAUDE CODE — bug fix: this is used as a flex item of .addExerciseForm.
-     Flex items default to min-width: auto, which means "never shrink below
-     my content's own intrinsic width" — for a plain <input> that intrinsic
-     width is wider than the narrow column it's given on a phone screen, so
-     it refused to shrink and pushed the form off the right edge of the
-     screen. Same root cause, same fix, as the min-width: 0 note on <main>
-     in index.css. */
   min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -242,11 +223,9 @@
   margin-bottom: 1rem;
 }
 
-/* CLAUDE CODE — exercise-card redesign (Nigel's reference screenshot):
-   align-items switched from center to flex-start since .exerciseTitleWrap
-   can now be two lines tall (title + tag row) and shouldn't vertically
-   center against the single-line "..." button beside it. position:
-   relative anchors .menuDropdown below. */
+/* exercise-card redesign: align-items switched from center to flex-start
+   since .exerciseTitleWrap can now be two lines tall (title + tag row) and
+   shouldn't vertically center against the "..." button beside it. */
 .exerciseHeader {
   display: flex;
   align-items: flex-start;
@@ -288,11 +267,8 @@
   padding: 0.15rem 0.5rem;
 }
 
-/* CLAUDE CODE — replaces the old always-visible "Delete" text button. Moving
-   it behind a menu (matching the reference's "...") means a stray tap
-   doesn't land directly on a destructive action — combined with the new
-   ConfirmModal confirmation on the actual delete, this is meaningfully
-   safer than what was here before, not just a reskin. */
+/* replaces the old always-visible "Delete" text button: moving it behind a
+   menu means a stray tap no longer lands directly on a destructive action. */
 .menuWrap {
   position: relative;
   flex-shrink: 0;
@@ -345,11 +321,6 @@
   color: var(--accent);
 }
 
-/* CLAUDE CODE — set rows redesigned to match Nigel's reference screenshot:
-   a numbered badge, reps/weight as their own boxed fields, and a checkmark
-   toggle — see the JSX for the "2 imprinted sets" behavior (inline-editable
-   inputs, real confirm/un-confirm toggle) and why a small delete control is
-   still here even though the reference doesn't show one. */
 .setRow {
   display: flex;
   align-items: center;
@@ -395,11 +366,6 @@
   padding: 0.5rem 0.6rem;
 }
 
-/* CLAUDE CODE — .setValueBox's number used to be a static <span>
-   (.setValueNum); it's a real <input> now (see the JSX) so the value is
-   directly editable in place. Styled to disappear into the surrounding box
-   rather than look like a distinct input — no border/background of its
-   own, just text, same as the old span looked. */
 .setValueInput {
   width: 100%;
   min-width: 0;
@@ -440,12 +406,6 @@
   color: var(--text-muted);
 }
 
-/* CLAUDE CODE — the checkmark is a real toggle button now (was a static
-   "logged" badge — every set used to exist in the database already
-   confirmed; now a set can be an unconfirmed draft, see the JSX). Unconfirmed
-   state stays outlined/muted so it reads as "not done yet"; confirmed state
-   fills with the app's accent orange — recolored from Nigel's reference
-   image's green, as asked ("the yellow shade of our app"). */
 .setCheck {
   flex-shrink: 0;
   width: 30px;
@@ -498,9 +458,6 @@
   color: var(--accent);
 }
 
-/* CLAUDE CODE — pill shape + uppercase/letter-spacing to match the
-   reference's "+ ADD SET" button more closely; still dashed, still full
-   width, same hover behavior as before */
 .addSetBtn {
   margin-top: 1rem;
   background: transparent;
@@ -553,16 +510,11 @@
     flex-direction: column;
   }
 
-  /* CLAUDE CODE — .renameRow used to stack into a column here (input full
-     width, buttons full width below). Not needed anymore: the new
-     input+checkmark layout stays in one row and shrinks correctly via
-     .renameInputWrap's min-width: 0, matching the reference screenshot's
-     compact single-row look even on a narrow phone. */
+  /* .renameRow used to stack into a column here; not needed anymore since
+     the new input+checkmark layout shrinks correctly via
+     .renameInputWrap's min-width: 0. */
 
-  /* CLAUDE CODE — bug fix: .header used to switch to flex-wrap: wrap here,
-     which is exactly what was dropping "Delete Workout" onto its own line
-     below the rename row — with .headerInfo now given a real, shrinkable
-     flex: 1 share of the row (see .headerInfo above), .header no longer
-     needs to wrap at any width; both stay side by side and the rename
-     row simply shrinks instead of pushing its neighbor down. */
+  /* bug fix: .header used to switch to flex-wrap: wrap here, which is what
+     dropped "Delete Workout" onto its own line; with .headerInfo now given
+     a real shrinkable flex: 1 share, .header no longer needs to wrap. */
 }

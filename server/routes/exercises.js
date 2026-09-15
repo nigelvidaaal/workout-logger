@@ -11,8 +11,6 @@ const ALLOWED_MUSCLE_GROUPS = [
 
 // POST /api/workouts/:workoutId/exercises
 // adds a new exercise to a specific workout
-// notice the route is just '/:workoutId/exercises' here because in index.js
-// this router will be mounted at '/api/workouts' — so the full path combines
 router.post('/:workoutId/exercises', requireAuth, async(req, res) => {
 
   // workoutId - workout added to, name - exercise name,
@@ -50,11 +48,6 @@ router.post('/:workoutId/exercises', requireAuth, async(req, res) => {
     // fetch and return the newly created exercise
     const newExercise = result.rows[0]
 
-    // CLAUDE CODE — "2 imprinted sets" redesign: a new exercise now arrives
-    // pre-built with 2 unconfirmed starter sets instead of the user opening
-    // a separate add-set popup form. Skipped for a template — templates
-    // hold exercises only, sets always belong to a specific dated session
-    // (see workouts.js's is_template comments / the /:id/log-today route).
     if (!workout.is_template) {
       await seedStarterSets(req.userId, newExercise.id, newExercise.name)
     }
