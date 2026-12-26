@@ -37,11 +37,13 @@ workout-logger/
 │   └── context/         # auth context
 ├── server/
 │   ├── routes/          # auth, workouts, exercises, sets, prs, r-achievements,
-│   │                     # catalog, favorites, analytics, ai
+│   │                     # catalog, favorites, analytics, ai, pet
 │   ├── achievements.js  # tier definitions + PR/achievement-unlock logic
 │   ├── muscle-map.js    # raw catalog muscle names → chart muscle groups
 │   ├── muscle_split.js  # tonnage/set-count aggregation by muscle group
 │   ├── seed-sets.js     # shared "pre-fill from last confirmed set" helper
+│   ├── pet-stats.js     # scoring rules for Perry, the desk pet
+│   ├── device-key.js    # makes / lists / cancels Perry's key
 │   └── setup-db.js      # one-time/idempotent schema setup script
 └── ...
 ```
@@ -93,6 +95,18 @@ npm run dev
 ```
 
 The frontend runs on `http://localhost:5173` and proxies API calls to the backend on `http://localhost:3001`.
+
+## Perry, the desk pet
+
+`GET /api/pet/summary` gives an ESP32 desk pet one small read-only answer: a 0-100 Gym score built from the last 7 days of confirmed sets. Up to 80 points come from days trained against a weekly goal (4, or `PET_WORKOUTS_PER_WEEK` in the server's environment) and up to 20 from volume compared with the previous 4 weeks.
+
+The pet uses its own key instead of a login, and that key works on nothing else:
+
+```bash
+cd server
+node device-key.js create <username>   # prints the key once, also creates its table
+node device-key.js cancel <username>   # every key of that user stops working
+```
 
 ## Testing & linting
 
