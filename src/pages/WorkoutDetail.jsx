@@ -398,6 +398,7 @@ export function WorkoutDetail() {
         <LiveWorkout
           progress={workout.progress}
           finishedAt={workout.finished_at}
+          watch={workout.watch}
           now={now}
           onFinish={handleFinish}
         />
