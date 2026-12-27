@@ -182,6 +182,18 @@ async function setup() {
       fitness SMALLINT NOT NULL,
       PRIMARY KEY (user_id, date)
     );
+
+    -- one row per Apple Watch workout, sent by an iPhone Shortcut
+    -- (routes/watch.js). NULL = the watch didn't measure it.
+    CREATE TABLE IF NOT EXISTS watch_workouts (
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      started_at TIMESTAMPTZ NOT NULL,
+      ended_at TIMESTAMPTZ NOT NULL,
+      kcal SMALLINT,
+      avg_bpm SMALLINT,
+      max_bpm SMALLINT,
+      PRIMARY KEY (user_id, started_at)
+    );
   `)
 
   console.log(' Tables created succesfully')

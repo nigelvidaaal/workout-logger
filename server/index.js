@@ -14,6 +14,7 @@ const analyticsRouter = require('./routes/analytics')
 const aiRouter = require('./routes/ai')
 const favoritesRouter = require('./routes/favorites') 
 const petRouter = require('./routes/pet')
+const watchRouter = require('./routes/watch')
 const dailyRouter = require('./routes/daily')
 
 const app = express()
@@ -44,6 +45,8 @@ app.use('/api/ai', aiRouter)
 
 // Perry, the desk pet — uses its own device key instead of a login
 app.use('/api/pet', petRouter)
+// Apple Watch workouts, sent by an iPhone Shortcut with a key of its own
+app.use('/api/watch', watchRouter)
 
 
 // backend CORS 

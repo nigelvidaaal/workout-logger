@@ -101,6 +101,25 @@ async function loadWorkout(userId) {
   }
 }
 
+// today's Apple Watch workouts added together, or null when there are none.
+// The average heart rate counts each workout by how long it was.
+async function loadWatch(userId) {
+  const result = await pool.query(`
+    SELECT
+      ROUND(SUM(minutes))::int AS min,
+      SUM(kcal)::int AS kcal,
+      ROUND(SUM(avg_bpm * minutes) / SUM(minutes) FILTER (WHERE avg_bpm IS NOT NULL))::int AS avg_bpm,
+      MAX(max_bpm)::int AS max_bpm
+    FROM (
+      SELECT *, EXTRACT(EPOCH FROM ended_at - started_at) / 60 AS minutes
+      FROM watch_workouts
+      WHERE user_id = $1
+        AND DATE(ended_at AT TIME ZONE '${APP_TIMEZONE}') = DATE(NOW() AT TIME ZONE '${APP_TIMEZONE}')
+    ) today
+  `, [userId])
+  return result.rows[0].min === null ? null : result.rows[0]
+}
+
 function saveScores(userId, days) {
   const column = (key) => days.map((d) => d[key])
   return pool.query(`
@@ -120,7 +139,9 @@ const average = (numbers) =>
 // add fields here but never rename or remove those.
 router.get('/summary', requireDevice, async (req, res) => {
   try {
-    const [logs, workout] = await Promise.all([loadLogs(req.userId), loadWorkout(req.userId)])
+    const [logs, workout, watch] = await Promise.all([
+      loadLogs(req.userId), loadWorkout(req.userId), loadWatch(req.userId),
+    ])
     const { today, hour, week_number, training, food, sleep } = logs.rows[0]
     const targets = logs.rows[0].targets ?? DEFAULT_TARGETS
 
@@ -178,6 +199,7 @@ router.get('/summary', requireDevice, async (req, res) => {
         gym_min: on(training, today) && workout ? workout.minutes_long : null,
         sets: on(training, today)?.sets ?? 0,
         streak: trainingStreak(today, training),
+        watch, // { min, kcal, avg_bpm, max_bpm } or null
       },
       // the workout going on right now, or null. Weights are in lbs.
       live: live && {

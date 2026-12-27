@@ -13,9 +13,10 @@ const formatTime = (time) =>
 // "Live on Perry": what the desk pet shows during a workout.
 //   progress    from GET /api/workouts/:id, see server/workout-progress.js
 //   finishedAt  when Finish Workout was pressed, or null
+//   watch       { kcal, avg_bpm, max_bpm } from the Apple Watch, or null
 //   now         the current time in milliseconds
 //   onFinish    called with true (finish) or false (keep training)
-export function LiveWorkout({ progress, finishedAt, now, onFinish }) {
+export function LiveWorkout({ progress, finishedAt, watch, now, onFinish }) {
   const { started_at, last_set_at, live_until, current } = progress;
   const started = started_at !== null;
   // no set for a while counts as finished too (null live_until = not started)
@@ -40,6 +41,11 @@ export function LiveWorkout({ progress, finishedAt, now, onFinish }) {
     if (resting) detail = "For 90 minutes after your last set";
   }
 
+  const measured = [];
+  if (watch?.kcal != null) measured.push(`${watch.kcal} kcal`);
+  if (watch?.avg_bpm != null) measured.push(`${watch.avg_bpm} avg bpm`);
+  if (watch?.max_bpm != null) measured.push(`${watch.max_bpm} max`);
+
   const end = live ? now : new Date(last_set_at).getTime();
   const minutes = started
     ? Math.max(0, Math.floor((end - new Date(started_at).getTime()) / 60000))
@@ -54,6 +60,11 @@ export function LiveWorkout({ progress, finishedAt, now, onFinish }) {
           </span>
           <h3 className={workoutStyles.exerciseName}>{line}</h3>
           {detail && <span className={styles.small}>{detail}</span>}
+          {!live && measured.length > 0 && (
+            <span className={styles.small}>
+              Apple Watch: {measured.join(", ")}
+            </span>
+          )}
         </div>
         <div className={styles.minutes}>
           {minutes} <span className={styles.small}>min</span>

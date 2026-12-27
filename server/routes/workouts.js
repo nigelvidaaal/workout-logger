@@ -382,6 +382,17 @@ router.get('/history', requireAuth, async (req, res) => {
   }
 })
 
+async function findWatchWorkout(userId, { started_at, last_set_at }) {
+  const result = await pool.query(`
+    SELECT kcal, avg_bpm, max_bpm
+    FROM watch_workouts
+    WHERE user_id = $1 AND started_at <= $3 AND ended_at >= $2
+    ORDER BY LEAST(ended_at, $3) - GREATEST(started_at, $2) DESC
+    LIMIT 1
+  `, [userId, started_at, last_set_at])
+  return result.rows[0] ?? null
+}
+
 // GET/:id - one workout with all its exercises and sets
 router.get('/:id', requireAuth, async (req, res) => {
   // req.body is for POST/PATCH 
@@ -431,10 +442,12 @@ router.get('/:id', requireAuth, async (req, res) => {
   const exercises = groupExercisesWithSets(rowsResult.rows)
 
   // spread workout's own properties and add exercises array
-  // result shape: { id, name, date, user_id, exercises: [{ id, name, sets: [] }], progress }
+  // result shape: { id, name, date, user_id, exercises: [{ id, name, sets: [] }], progress, watch }
   // progress is what the "Live on Perry" card shows; null when there is no card
   const progress = is_recent ? workoutProgress(exercises) : null
-  res.json({ ...workout, exercises, progress })
+  // watch: the Apple Watch workout that overlaps this one the most, or null
+  const watch = progress?.started_at ? await findWatchWorkout(req.userId, progress) : null
+  res.json({ ...workout, exercises, progress, watch })
 })
 
 // GET /api/workouts/progress/:exerciseName
