@@ -1,4 +1,4 @@
-import { gymScore, nextPoll } from './pet-stats'
+import { gymScore, fedScore, energyScore, moodScore, nextPoll } from './pet-stats'
 
 test('a full week at the usual volume scores 100', () => {
   expect(gymScore({ sessions: 4, goal: 4, volume7: 10, volumeBefore: 40 })).toBe(100)
@@ -22,4 +22,36 @@ test('going past the goal stays at 100', () => {
 
 test('Perry asks less often at night', () => {
   expect([12, 23, 3, 7].map(nextPoll)).toEqual([600, 1800, 1800, 600])
+})
+
+const targets = { water_ml: 3000, protein_g: 150, carbs_g: 250 }
+const nothing = { water_ml: 0, protein_g: 0, carbs_g: 0 }
+
+test('food starts the day full and runs down to 0 if nothing is eaten', () => {
+  const at = (hour) => fedScore({ eaten: nothing, targets, hour })
+  expect([6, 8, 15, 22, 23.5].map(at)).toEqual([100, 100, 50, 0, 0])
+})
+
+test('keeping pace with the day keeps food at 100', () => {
+  const eaten = { water_ml: 1500, protein_g: 75, carbs_g: 125 }
+  expect(fedScore({ eaten, targets, hour: 15 })).toBe(100)
+})
+
+test('too much of one thing does not make up for the others', () => {
+  expect(fedScore({ eaten: { ...nothing, water_ml: 9000 }, targets, hour: 22 })).toBe(33)
+})
+
+test('sleep starts at the share of the target slept and drops 3 an hour', () => {
+  const at = (slept, hour, daysAgo = 0) => energyScore({ slept, target: 8, daysAgo, hour })
+  expect(at(8, 7)).toBe(100)
+  expect(at(10, 8)).toBe(100)
+  expect(at(6, 18)).toBe(45)
+  expect(at(8, 7, 1)).toBe(31) // next morning, before logging the new night
+  expect(at(4, 23, 1)).toBe(0)
+})
+
+test('heart is the average, and unknown while anything is missing', () => {
+  expect(moodScore(60, 90, 30)).toBe(60)
+  expect(moodScore(60, null, 30)).toBe(null)
+  expect(moodScore(0, 0, 0)).toBe(0)
 })

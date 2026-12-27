@@ -125,6 +125,35 @@ async function setup() {
       created_at TIMESTAMP DEFAULT NOW(),
       last_seen_at TIMESTAMP
     );
+
+    -- food and water: one row per drink or meal, so a mistake can be undone.
+    -- date is the user's own day (APP_TIMEZONE), like body_weight.date.
+    CREATE TABLE IF NOT EXISTS nutrition_entries (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      date DATE NOT NULL,
+      water_ml REAL NOT NULL DEFAULT 0,
+      protein_g REAL NOT NULL DEFAULT 0,
+      carbs_g REAL NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS nutrition_entries_user_date ON nutrition_entries (user_id, date);
+
+    -- sleep: one row per day, holding the night that ended that morning
+    CREATE TABLE IF NOT EXISTS sleep_log (
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      date DATE NOT NULL,
+      hours REAL NOT NULL,
+      PRIMARY KEY (user_id, date)
+    );
+
+    -- one row per user; no row means the defaults in constants/targets.js
+    CREATE TABLE IF NOT EXISTS daily_targets (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id),
+      water_ml REAL NOT NULL,
+      protein_g REAL NOT NULL,
+      carbs_g REAL NOT NULL,
+      sleep_h REAL NOT NULL
+    );
   `)
 
   console.log(' Tables created succesfully')
