@@ -14,6 +14,7 @@ const analyticsRouter = require('./routes/analytics')
 const aiRouter = require('./routes/ai')
 const favoritesRouter = require('./routes/favorites') 
 const petRouter = require('./routes/pet')
+const dailyRouter = require('./routes/daily')
 
 const app = express()
 
@@ -36,6 +37,7 @@ app.use('/api/achievements', achievementsRouter)
 app.use('/api/catalog', catalogRouter)
 app.use('/api/analytics', analyticsRouter)
 app.use('/api/favorites', favoritesRouter) // NEW
+app.use('/api/daily', dailyRouter) // food, water, sleep and targets
 
 // ai chat helper
 app.use('/api/ai', aiRouter)

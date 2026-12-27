@@ -8,6 +8,7 @@ import {
   getMuscleSets,
 } from "../api/workouts";
 import { AnalyticsSection } from "../components/AnalyticsSection";
+import { DailyLog } from "../components/DailyLog"; // food, water and sleep, feeds Perry
 import { HistoryCalendar } from "../components/HistoryCalendar"; // Phase 3 Part 3 — weekly workout calendar
 import { buildMuscleBalance } from "../utils/muscleBalance"; // Phase 3 Part 2 — sets/week per group, all 10 shown
 import styles from "../styles/Dashboard.module.css";
@@ -156,6 +157,12 @@ export function Dashboard() {
         <p className={styles.pageDate}>{todayLabel}</p>
         <h1 className={styles.pageTitle}>Dashboard</h1>
       </div>
+
+      {/* ─── TODAY: food, water and sleep ─── */}
+      <section className={styles.section}>
+        <h2>Today</h2>
+        <DailyLog />
+      </section>
 
       {/* ─── ANALYTICS ─── */}
       <section className={styles.section}>

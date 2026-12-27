@@ -300,3 +300,39 @@ export async function sendAIMessage(token, message) {
 
   return handleResponse(response, 'AI request failed')
 }
+
+// ─── food, water and sleep ───
+// every call below answers with the whole day: { entries, sleep_h, targets }
+async function dailyRequest(token, path, method, body, errorMessage) {
+  const response = await fetch(`${BASE_URL}/daily${path}`, {
+    method,
+    headers: authHeaders(token),
+    body: body && JSON.stringify(body)
+  })
+  return handleResponse(response, errorMessage)
+}
+
+// GET /api/daily
+export function getDay(token) {
+  return dailyRequest(token, '', 'GET', undefined, 'Failed to load food and sleep')
+}
+
+// POST /api/daily/entries, entry is any of { water_ml, protein_g, carbs_g }
+export function addDailyEntry(token, entry) {
+  return dailyRequest(token, '/entries', 'POST', entry, 'Failed to save that entry')
+}
+
+// DELETE /api/daily/entries/:id
+export function deleteDailyEntry(token, id) {
+  return dailyRequest(token, `/entries/${id}`, 'DELETE', undefined, 'Failed to remove that entry')
+}
+
+// PUT /api/daily/sleep, last night's hours
+export function saveSleep(token, hours) {
+  return dailyRequest(token, '/sleep', 'PUT', { hours }, 'Failed to save sleep')
+}
+
+// PUT /api/daily/targets, { water_ml, protein_g, carbs_g, sleep_h }
+export function saveDailyTargets(token, targets) {
+  return dailyRequest(token, '/targets', 'PUT', targets, 'Failed to save targets')
+}

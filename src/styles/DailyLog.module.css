@@ -1,0 +1,207 @@
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  padding: 1.5rem;
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.meterText {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  margin-bottom: 0.35rem;
+  font-weight: 500;
+}
+
+.amount {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.rowLabel {
+  flex: 0 0 4rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.input {
+  flex: 1;
+  /* lets the boxes shrink to fit a phone instead of pushing the button out */
+  min-width: 0;
+  max-width: 180px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  color: var(--text-primary);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.quickBtn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  color: var(--text-primary);
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  transition: border-color 0.15s;
+}
+
+.quickBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.saveBtn {
+  background: var(--accent);
+  border: none;
+  border-radius: var(--border-radius);
+  color: var(--text-primary);
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.saveBtn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.quickBtn:disabled,
+.saveBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.entries {
+  list-style: none;
+  border-top: 1px solid var(--border);
+  margin: 1.25rem 0 0.75rem;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.removeBtn {
+  display: flex;
+  padding: 0.5rem;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+}
+
+.removeBtn:hover {
+  color: var(--danger);
+}
+
+.targets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.25rem;
+}
+
+.targetLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.targetLabel .input {
+  flex: none;
+  width: 100%;
+  max-width: none;
+}
+
+.targetActions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.linkBtn {
+  background: none;
+  border: none;
+  padding: 0.5rem 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+.linkBtn:hover {
+  color: var(--text-primary);
+}
+
+/* on a phone the label goes on its own line, so the boxes are wide enough
+   to show what belongs in them */
+@media (max-width: 640px) {
+  .card {
+    padding: 1rem;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .rowLabel {
+    flex-basis: 100%;
+  }
+
+  .input {
+    max-width: none;
+    padding: 0.5rem;
+  }
+
+  .quickBtn {
+    flex: 1;
+    padding: 0.5rem 0.25rem;
+  }
+}
