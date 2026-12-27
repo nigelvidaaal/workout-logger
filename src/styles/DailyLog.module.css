@@ -5,6 +5,23 @@
   padding: 1.5rem;
 }
 
+.dayHeader {
+  margin-bottom: 1rem;
+}
+
+.dayTitle.dayTitle {
+  margin: 0; /* .dayHeader spaces it, not the section's h2 rule */
+  text-align: center;
+  line-height: 1.25;
+}
+
+.dayDate {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
 .meters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -64,11 +81,31 @@
   padding: 0.5rem 0.75rem;
   font-size: 0.9rem;
   font-family: inherit;
+  color-scheme: dark; /* a light clock icon on the time boxes */
 }
 
 .input:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.meal .input {
+  max-width: 120px;
+}
+
+.sleep .targetLabel {
+  flex-direction: row;
+  align-items: center;
+}
+
+.sleep .targetLabel .input {
+  width: 120px;
+}
+
+.sleepActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .quickBtn {
@@ -125,6 +162,7 @@
   padding: 0.35rem 0;
   border-bottom: 1px solid var(--border);
   font-size: 0.9rem;
+  text-wrap: balance; /* no lone "kcal" on the second line */
 }
 
 .removeBtn {
@@ -137,6 +175,12 @@
 
 .removeBtn:hover {
   color: var(--danger);
+}
+
+.empty {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  padding: 0.75rem 0;
 }
 
 .targets {
@@ -195,7 +239,8 @@
     flex-basis: 100%;
   }
 
-  .input {
+  .input,
+  .meal .input {
     max-width: none;
     padding: 0.5rem;
   }
@@ -203,5 +248,34 @@
   .quickBtn {
     flex: 1;
     padding: 0.5rem 0.25rem;
+  }
+
+  /* three boxes, then a wide Calories box beside the button */
+  .meal {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .meal .rowLabel {
+    grid-column: 1 / -1;
+  }
+
+  .meal .calories {
+    grid-column: span 2;
+  }
+
+  .sleep .targetLabel {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sleep .targetLabel .input {
+    width: 100%;
+  }
+
+  .sleepActions {
+    flex-basis: 100%;
   }
 }

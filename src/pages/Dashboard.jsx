@@ -158,9 +158,8 @@ export function Dashboard() {
         <h1 className={styles.pageTitle}>Dashboard</h1>
       </div>
 
-      {/* ─── TODAY: food, water and sleep ─── */}
+      {/* ─── TODAY, or a day before it: food, water and sleep ─── */}
       <section className={styles.section}>
-        <h2>Today</h2>
         <DailyLog />
       </section>
 

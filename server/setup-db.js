@@ -154,6 +154,34 @@ async function setup() {
       carbs_g REAL NOT NULL,
       sleep_h REAL NOT NULL
     );
+
+    -- fat, and calories. NULL calories = not typed in: they are worked out
+    -- from protein, carbs and fat when read (see CALORIES in routes/daily.js).
+    ALTER TABLE nutrition_entries ADD COLUMN IF NOT EXISTS fat_g REAL NOT NULL DEFAULT 0;
+    ALTER TABLE nutrition_entries ADD COLUMN IF NOT EXISTS calories REAL;
+
+    -- hours is worked out from these two; NULL on nights logged as hours only
+    ALTER TABLE sleep_log ADD COLUMN IF NOT EXISTS bed_time TIME;
+    ALTER TABLE sleep_log ADD COLUMN IF NOT EXISTS wake_time TIME;
+
+    ALTER TABLE daily_targets ADD COLUMN IF NOT EXISTS gym_days INTEGER NOT NULL DEFAULT 4;
+
+    -- when a set was ticked, and when "Finish Workout" was pressed. Both feed
+    -- Perry's live workout page. NULL on everything logged before this existed.
+    ALTER TABLE sets ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+    ALTER TABLE workouts ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ;
+
+    -- one row of scores per user and day, written when Perry asks for the
+    -- summary. The last 7 days are kept up to date, older ones stay as they were.
+    CREATE TABLE IF NOT EXISTS daily_scores (
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      date DATE NOT NULL,
+      fed SMALLINT,
+      energy SMALLINT,
+      mood SMALLINT,
+      fitness SMALLINT NOT NULL,
+      PRIMARY KEY (user_id, date)
+    );
   `)
 
   console.log(' Tables created succesfully')

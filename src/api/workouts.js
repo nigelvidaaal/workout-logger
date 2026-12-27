@@ -282,6 +282,16 @@ export async function renameWorkout(token, id, name) {
   return handleResponse(response, 'Failed to rename workout')
 }
 
+// PUT /api/workouts/:id/finished - "Finish Workout" (true) or "Keep Training" (false)
+export async function setWorkoutFinished(token, id, finished) {
+  const response = await fetch(`${BASE_URL}/workouts/${id}/finished`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ finished })
+  })
+  return handleResponse(response, 'Failed to update workout')
+}
+
 // GET /api/workouts/pr-summary - PR summary over at achievements
 export async function getPRSummary(token) {
   const response = await fetch(`${BASE_URL}/workouts/pr-summary`, {
@@ -302,9 +312,12 @@ export async function sendAIMessage(token, message) {
 }
 
 // ─── food, water and sleep ───
-// every call below answers with the whole day: { entries, sleep_h, targets }
-async function dailyRequest(token, path, method, body, errorMessage) {
-  const response = await fetch(`${BASE_URL}/daily${path}`, {
+// every call below answers with the whole day:
+// { date, today, first_day, entries, sleep_h, bed, wake, targets }
+// date is "YYYY-MM-DD"; leaving it out means today
+async function dailyRequest(token, path, method, date, body, errorMessage) {
+  const query = date ? `?date=${encodeURIComponent(date)}` : ''
+  const response = await fetch(`${BASE_URL}/daily${path}${query}`, {
     method,
     headers: authHeaders(token),
     body: body && JSON.stringify(body)
@@ -313,26 +326,26 @@ async function dailyRequest(token, path, method, body, errorMessage) {
 }
 
 // GET /api/daily
-export function getDay(token) {
-  return dailyRequest(token, '', 'GET', undefined, 'Failed to load food and sleep')
+export function getDay(token, date) {
+  return dailyRequest(token, '', 'GET', date, undefined, 'Failed to load food and sleep')
 }
 
-// POST /api/daily/entries, entry is any of { water_ml, protein_g, carbs_g }
-export function addDailyEntry(token, entry) {
-  return dailyRequest(token, '/entries', 'POST', entry, 'Failed to save that entry')
+// POST /api/daily/entries, entry is any of { water_ml, protein_g, carbs_g, fat_g, calories }
+export function addDailyEntry(token, entry, date) {
+  return dailyRequest(token, '/entries', 'POST', date, entry, 'Failed to save that entry')
 }
 
 // DELETE /api/daily/entries/:id
-export function deleteDailyEntry(token, id) {
-  return dailyRequest(token, `/entries/${id}`, 'DELETE', undefined, 'Failed to remove that entry')
+export function deleteDailyEntry(token, id, date) {
+  return dailyRequest(token, `/entries/${id}`, 'DELETE', date, undefined, 'Failed to remove that entry')
 }
 
-// PUT /api/daily/sleep, last night's hours
-export function saveSleep(token, hours) {
-  return dailyRequest(token, '/sleep', 'PUT', { hours }, 'Failed to save sleep')
+// PUT /api/daily/sleep, { bed, wake } as "HH:MM", for the night before that day
+export function saveSleep(token, times, date) {
+  return dailyRequest(token, '/sleep', 'PUT', date, times, 'Failed to save sleep')
 }
 
-// PUT /api/daily/targets, { water_ml, protein_g, carbs_g, sleep_h }
-export function saveDailyTargets(token, targets) {
-  return dailyRequest(token, '/targets', 'PUT', targets, 'Failed to save targets')
+// PUT /api/daily/targets, { water_ml, protein_g, carbs_g, sleep_h, gym_days }
+export function saveDailyTargets(token, targets, date) {
+  return dailyRequest(token, '/targets', 'PUT', date, targets, 'Failed to save targets')
 }

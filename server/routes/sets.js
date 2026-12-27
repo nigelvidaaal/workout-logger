@@ -122,9 +122,23 @@ router.patch('/:id', requireAuth, async (req, res) => {
     }
 
     // the actual update
-    await pool.query('UPDATE sets SET reps = $1, weight = $2, completed = $3 WHERE id = $4',
-      [newReps, newWeight, newCompleted, id]
-    )
+    // completed_at follows the tick: set when it goes on, kept while the
+    // numbers are edited, cleared when it goes off. A workout older than a day
+    // gets no time, since ticking it now says nothing about when it was done.
+    await pool.query(`
+      UPDATE sets SET reps = $1, weight = $2, completed = $3,
+        completed_at = CASE
+          WHEN NOT $3 THEN NULL
+          WHEN completed THEN completed_at
+          WHEN (SELECT date AT TIME ZONE 'UTC' FROM workouts WHERE id = $5) > NOW() - INTERVAL '1 day' THEN NOW()
+        END
+      WHERE id = $4
+    `, [newReps, newWeight, newCompleted, id, workout.id])
+
+    // another set after "Finish Workout" means the workout goes on
+    if (newCompleted && !set.completed && workout.finished_at) {
+      await pool.query('UPDATE workouts SET finished_at = NULL WHERE id = $1', [workout.id])
+    }
 
     if (isPR) {
       // record the PR event

@@ -19,11 +19,12 @@ export function buildHistoryWeek(days) {
     // did the user log any sets this day? 
     const hasWorkout = day.set_count > 0;
 
-    // is this Date "today"? Comparing Date objects directly 
+    // is this "today"? The server's day is a plain date sent as midnight UTC,
+    // but "now" has to be read on the user's own clock: in the evening in
+    // Los Angeles it is already tomorrow in UTC. en-CA writes YYYY-MM-DD.
     const isToday =
-      // slice -> "YYYY-MM-DD" format
       date.toISOString().slice(0, 10) ===
-      new Date().toISOString().slice(0, 10);
+      new Date().toLocaleDateString("en-CA");
 
     // STEP 6 — one display-ready object per day, everything the
     // HistoryCalendar component will need to render a single box.

@@ -8,6 +8,7 @@ const { APP_TIMEZONE } = require('../constants/timezone')
 const { TIERS } = require('../achievements')
 const { MUSCLE_MAP } = require('../muscle-map')
 const { seedStarterSets } = require('../seed-sets')
+const { workoutProgress } = require('../workout-progress')
 
 // helper — transforms flat JOIN rows into nested exercise objects with sets arrays
 function groupExercisesWithSets(rows) {
@@ -49,7 +50,8 @@ function groupExercisesWithSets(rows) {
         // whether this set has been logged (checkmark tapped) or is still
         // an editable draft — see sets.js's PATCH confirm logic and this
         // file's stats queries, which only count completed sets.
-        completed: row.completed
+        completed: row.completed,
+        completed_at: row.completed_at
       })
     }
     return acc
@@ -386,9 +388,13 @@ router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
 
   // verify if workout exists
-  const workoutResult = await pool.query('SELECT * FROM workouts WHERE id = $1', [id])
-  const workout = workoutResult.rows[0]
-  if (!workout) return res.status(404).json({ error: 'Workout not found' })
+  // is_recent: only a dated workout from the last day can still be going on
+  const workoutResult = await pool.query(`
+    SELECT *, NOT is_template AND date AT TIME ZONE 'UTC' > NOW() - INTERVAL '1 day' AS is_recent
+    FROM workouts WHERE id = $1
+  `, [id])
+  const { is_recent, ...workout } = workoutResult.rows[0] ?? {}
+  if (!workout.id) return res.status(404).json({ error: 'Workout not found' })
   
   // then verify if it belongs to the logged in user 
   if (workout.user_id !== req.userId) return res.status(403).json({ error: 'Forbidden' })
@@ -412,7 +418,8 @@ router.get('/:id', requireAuth, async (req, res) => {
       sets.reps,
       sets.weight,
       sets.set_number,
-      sets.completed
+      sets.completed,
+      sets.completed_at
     FROM exercises
     LEFT JOIN exercise_catalog ec ON exercises.catalog_id = ec.id
     LEFT JOIN sets ON sets.exercise_id = exercises.id
@@ -424,8 +431,10 @@ router.get('/:id', requireAuth, async (req, res) => {
   const exercises = groupExercisesWithSets(rowsResult.rows)
 
   // spread workout's own properties and add exercises array
-  // result shape: { id, name, date, user_id, exercises: [{ id, name, sets: [] }] }
-  res.json({ ...workout, exercises })
+  // result shape: { id, name, date, user_id, exercises: [{ id, name, sets: [] }], progress }
+  // progress is what the "Live on Perry" card shows; null when there is no card
+  const progress = is_recent ? workoutProgress(exercises) : null
+  res.json({ ...workout, exercises, progress })
 })
 
 // GET /api/workouts/progress/:exerciseName
@@ -513,6 +522,27 @@ router.patch('/:id', requireAuth, async (req, res) => {
     res.status(500).json({error: 'Failed to rename workout'})
   }
 
+})
+
+// PUT /api/workouts/:id/finished, { finished: true or false }
+// "Finish Workout", and "Keep Training" to undo it. Perry rests once it's finished.
+router.put('/:id/finished', requireAuth, async (req, res) => {
+  const finished = req.body?.finished
+  if (typeof finished !== 'boolean') return res.status(400).json({ error: 'finished must be true or false' })
+
+  try {
+    // user_id in the WHERE is the ownership check; a saved workout can't be finished
+    const result = await pool.query(`
+      UPDATE workouts SET finished_at = CASE WHEN $1 THEN NOW() END
+      WHERE id = $2 AND user_id = $3 AND is_template = false
+      RETURNING *
+    `, [finished, req.params.id, req.userId])
+    if (!result.rows[0]) return res.status(404).json({ error: 'Workout not found' })
+    res.json(result.rows[0])
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: 'Failed to finish workout' })
+  }
 })
 
 module.exports = router
