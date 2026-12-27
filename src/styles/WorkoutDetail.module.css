@@ -267,6 +267,21 @@
   padding: 0.15rem 0.5rem;
 }
 
+/* same pill in the accent colour: the exercise Perry is showing */
+.nowTag {
+  margin-left: 0.5rem;
+  vertical-align: 2px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+}
+
 /* replaces the old always-visible "Delete" text button: moving it behind a
    menu means a stray tap no longer lands directly on a destructive action. */
 .menuWrap {

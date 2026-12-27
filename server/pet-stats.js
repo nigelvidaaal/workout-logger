@@ -54,9 +54,56 @@ function moodScore(fitness, fed, energy) {
 
 const average = (numbers) => numbers.reduce((sum, n) => sum + n, 0) / numbers.length
 
-// seconds until Perry should ask again: every 10 minutes, every 30 at night
-function nextPoll(hour) {
+// The scores of one whole day, for the week charts and the daily_scores table.
+// Unlike the live scores, sleep is not worn down by the hours since waking, and
+// a day only counts what was logged on that day.
+//   day            'YYYY-MM-DD'
+//   hour           time of day for today, DAY_END for a day that is over
+//   training       [{ day, volume }], every day trained in the 35 days up to `day`
+//   food, sleep    that day's row, or undefined if nothing was logged
+function dayScores({ day, hour = DAY_END, training, food, sleep, targets }) {
+  const fitness = gymScoreOn(day, training, targets.gym_days)
+  const fed = food ? fedScore({ eaten: food, targets, hour }) : null
+  const energy = sleep ? energyScore({ slept: sleep.hours, target: targets.sleep_h, daysAgo: 0, hour: DAY_START }) : null
+  return { fed, energy, mood: moodScore(fitness, fed, energy), fitness }
+}
+
+// whole days from one 'YYYY-MM-DD' to another
+const daysBetween = (from, to) => Math.round((new Date(to) - new Date(from)) / 86400000)
+
+// the Gym score as it stood on a given day
+function gymScoreOn(day, training, goal) {
+  const between = (from, to) =>
+    training.filter((t) => {
+      const ago = daysBetween(t.day, day)
+      return ago >= from && ago <= to
+    })
+  const volume = (rows) => rows.reduce((sum, t) => sum + t.volume, 0)
+  const thisWeek = between(0, 6)
+  return gymScore({
+    sessions: thisWeek.length,
+    goal,
+    volume7: volume(thisWeek),
+    volumeBefore: volume(between(7, 34)),
+  })
+}
+
+// days trained in a row, up to today. Not having trained yet today doesn't break it.
+function trainingStreak(today, training) {
+  const ago = new Set(training.map((t) => daysBetween(t.day, today)))
+  const start = ago.has(0) ? 0 : 1
+  let streak = 0
+  while (ago.has(start + streak)) streak++
+  return streak
+}
+
+// seconds until Perry should ask again: every 20 seconds during a workout,
+// otherwise every 10 minutes, or every 30 at night
+function nextPoll(hour, live = false) {
+  if (live) return 20
   return hour >= 23 || hour < 7 ? 1800 : 600
 }
 
-module.exports = { gymScore, fedScore, energyScore, moodScore, nextPoll }
+module.exports = {
+  gymScore, gymScoreOn, fedScore, energyScore, moodScore, dayScores, daysBetween, trainingStreak, nextPoll,
+}

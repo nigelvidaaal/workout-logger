@@ -4,99 +4,198 @@ const pool = require('../db-pg')
 const { requireDevice } = require('../middleware/device')
 const { APP_TIMEZONE } = require('../constants/timezone')
 const { DEFAULT_TARGETS } = require('../constants/targets')
-const { gymScore, fedScore, energyScore, moodScore, nextPoll } = require('../pet-stats')
+const { workoutProgress } = require('../workout-progress')
+const {
+  gymScoreOn, fedScore, energyScore, moodScore, dayScores, daysBetween, trainingStreak, nextPoll,
+} = require('../pet-stats')
 
-// training days per week that count as a full score
-const WEEKLY_GOAL = Number(process.env.PET_WORKOUTS_PER_WEEK) || 4
+// the last 7 days are scored again on every call, because those are the days
+// that can still be filled in (DAYS_BACK in routes/daily.js)
+const DAYS_SCORED = 7
 
-// GET /api/pet/summary
-// everything Perry needs, in one small answer. Read-only.
-// Perry shows "--" for a null score: fed and energy are null when nothing was
-// logged today or yesterday, and mood is null when any other score is.
-// workout_min is null until sets remember when they were confirmed.
-router.get('/summary', requireDevice, async (req, res) => {
-  try {
-    // only confirmed sets in dated sessions count: never templates, never drafts.
-    // w.date is a naive-UTC timestamp, hence the double AT TIME ZONE
-    // (see routes/workouts.js). volume_before is the 28 days before the last 7.
-    const gymQuery = pool.query(`
-      WITH today AS (
-        SELECT (NOW() AT TIME ZONE '${APP_TIMEZONE}')::date AS d
-      ),
-      done AS (
-        SELECT
-          DATE(w.date AT TIME ZONE 'UTC' AT TIME ZONE '${APP_TIMEZONE}') AS day,
-          s.weight * s.reps AS volume
+// one row: the local date and time, and everything logged lately.
+// Each list has one item per day that has something in it, dates as 'YYYY-MM-DD'.
+function loadLogs(userId) {
+  return pool.query(`
+    WITH clock AS (
+      SELECT t::date AS today, (EXTRACT(EPOCH FROM t::time) / 3600)::float AS hour
+      FROM (SELECT NOW() AT TIME ZONE '${APP_TIMEZONE}' AS t) n
+    ),
+    -- only confirmed sets in dated sessions count: never templates, never drafts.
+    -- w.date is a naive-UTC timestamp, hence the double AT TIME ZONE
+    -- (see routes/workouts.js). 41 days = 35 for a gym score, 7 days running.
+    training AS (
+      SELECT day::text, SUM(weight * reps)::float AS volume, COUNT(*)::int AS sets
+      FROM (
+        SELECT DATE(w.date AT TIME ZONE 'UTC' AT TIME ZONE '${APP_TIMEZONE}') AS day, s.weight, s.reps
         FROM sets s
         JOIN exercises e ON s.exercise_id = e.id
         JOIN workouts w ON e.workout_id = w.id
         WHERE w.user_id = $1
           AND w.is_template = false
           AND s.completed = true
-      )
+      ) done, clock
+      WHERE day > today - 41 AND day <= today
+      GROUP BY day
+    ),
+    food AS (
       SELECT
-        COUNT(DISTINCT day) FILTER (WHERE day > today.d - 7)::int AS sessions,
-        COALESCE(SUM(volume) FILTER (WHERE day > today.d - 7), 0)::float AS volume7,
-        COALESCE(SUM(volume) FILTER (WHERE day <= today.d - 7), 0)::float AS volume_before
-      FROM today
-      LEFT JOIN done ON day > today.d - 35 AND day <= today.d
-      GROUP BY today.d
-    `, [req.userId])
+        date::text AS day,
+        SUM(water_ml)::float AS water_ml,
+        SUM(protein_g)::float AS protein_g,
+        SUM(carbs_g)::float AS carbs_g,
+        SUM(fat_g)::float AS fat_g,
+        SUM(COALESCE(calories, 4 * protein_g + 4 * carbs_g + 9 * fat_g))::float AS calories,
+        COUNT(*) FILTER (WHERE protein_g + carbs_g + fat_g + COALESCE(calories, 0) > 0)::int AS meals
+      FROM nutrition_entries, clock
+      WHERE user_id = $1 AND date > today - ${DAYS_SCORED}
+      GROUP BY date
+    ),
+    sleep AS (
+      SELECT date::text AS day, hours,
+        to_char(bed_time, 'HH24:MI') AS bed, to_char(wake_time, 'HH24:MI') AS wake
+      FROM sleep_log, clock
+      WHERE user_id = $1 AND date > today - ${DAYS_SCORED}
+    )
+    SELECT
+      today::text, hour, EXTRACT(WEEK FROM today)::int AS week_number,
+      (SELECT COALESCE(json_agg(training), '[]') FROM training) AS training,
+      (SELECT COALESCE(json_agg(food), '[]') FROM food) AS food,
+      (SELECT COALESCE(json_agg(sleep), '[]') FROM sleep) AS sleep,
+      (SELECT to_json(t) FROM daily_targets t WHERE user_id = $1) AS targets
+    FROM clock
+  `, [userId])
+}
 
-    // one row: today's food, the latest sleep since yesterday, the targets,
-    // and the local time of day (13.5 = 13:30)
-    const dailyQuery = pool.query(`
-      WITH clock AS (
-        SELECT t::date AS today, (EXTRACT(EPOCH FROM t::time) / 3600)::float AS hour
-        FROM (SELECT NOW() AT TIME ZONE '${APP_TIMEZONE}' AS t) n
-      ),
-      food AS (
-        SELECT
-          COUNT(*)::int AS entries,
-          COALESCE(SUM(water_ml) FILTER (WHERE date = today), 0)::float AS water_ml,
-          COALESCE(SUM(protein_g) FILTER (WHERE date = today), 0)::float AS protein_g,
-          COALESCE(SUM(carbs_g) FILTER (WHERE date = today), 0)::float AS carbs_g
-        FROM clock
-        JOIN nutrition_entries ON user_id = $1 AND date >= today - 1
-      ),
-      sleep AS (
-        SELECT hours, today - date AS days_ago
-        FROM clock
-        JOIN sleep_log ON user_id = $1 AND date >= today - 1
-        ORDER BY date DESC
-        LIMIT 1
-      )
-      SELECT clock.hour, to_json(food) AS food, to_json(sleep) AS sleep, to_json(t) AS targets
-      FROM clock
-      CROSS JOIN food
-      LEFT JOIN sleep ON true
-      LEFT JOIN daily_targets t ON t.user_id = $1
-    `, [req.userId])
+// the workout with the most recently ticked set in the last day, if there is one
+async function loadWorkout(userId) {
+  const result = await pool.query(`
+    WITH latest AS (
+      SELECT w.id, w.finished_at
+      FROM workouts w
+      JOIN exercises e ON e.workout_id = w.id
+      JOIN sets s ON s.exercise_id = e.id
+      WHERE w.user_id = $1 AND s.completed_at > NOW() - INTERVAL '1 day'
+      ORDER BY s.completed_at DESC
+      LIMIT 1
+    )
+    SELECT latest.finished_at, e.id, e.name,
+      COALESCE(json_agg(s ORDER BY s.set_number) FILTER (WHERE s.id IS NOT NULL), '[]') AS sets
+    FROM latest
+    JOIN exercises e ON e.workout_id = latest.id
+    LEFT JOIN sets s ON s.exercise_id = e.id
+    GROUP BY latest.finished_at, e.id
+    ORDER BY e.id
+  `, [userId])
+  if (result.rows.length === 0) return null
 
-    const [gymResult, dailyResult] = await Promise.all([gymQuery, dailyQuery])
-    const { sessions, volume7, volume_before } = gymResult.rows[0]
-    const { hour, food, sleep } = dailyResult.rows[0]
-    const targets = dailyResult.rows[0].targets ?? DEFAULT_TARGETS
+  const { started_at, last_set_at, live_until, current } = workoutProgress(result.rows)
+  const now = Date.now()
+  return {
+    started_at,
+    last_set_at,
+    current,
+    live: !result.rows[0].finished_at && now < live_until.getTime(),
+    minutes_since: Math.floor((now - last_set_at) / 60000),
+    minutes_long: Math.round((last_set_at - started_at) / 60000),
+  }
+}
 
-    const fitness = gymScore({ sessions, goal: WEEKLY_GOAL, volume7, volumeBefore: volume_before })
-    const fed = food.entries > 0 ? fedScore({ eaten: food, targets, hour }) : null
-    const energy = sleep
-      ? energyScore({ slept: sleep.hours, target: targets.sleep_h, daysAgo: sleep.days_ago, hour })
+function saveScores(userId, days) {
+  const column = (key) => days.map((d) => d[key])
+  return pool.query(`
+    INSERT INTO daily_scores (user_id, date, fed, energy, mood, fitness)
+    SELECT $1, * FROM UNNEST($2::date[], $3::int[], $4::int[], $5::int[], $6::int[])
+    ON CONFLICT (user_id, date) DO UPDATE SET
+      fed = EXCLUDED.fed, energy = EXCLUDED.energy, mood = EXCLUDED.mood, fitness = EXCLUDED.fitness
+  `, [userId, column('day'), column('fed'), column('energy'), column('mood'), column('fitness')])
+}
+
+const average = (numbers) =>
+  numbers.length ? Math.round(numbers.reduce((sum, n) => sum + n, 0) / numbers.length) : null
+
+// GET /api/pet/summary
+// everything Perry needs, in one small answer. Perry shows "--" for null.
+// Older versions of Perry read only v, next_poll_s, stats and workout_min, so
+// add fields here but never rename or remove those.
+router.get('/summary', requireDevice, async (req, res) => {
+  try {
+    const [logs, workout] = await Promise.all([loadLogs(req.userId), loadWorkout(req.userId)])
+    const { today, hour, week_number, training, food, sleep } = logs.rows[0]
+    const targets = logs.rows[0].targets ?? DEFAULT_TARGETS
+
+    const on = (rows, day) => rows.find((row) => row.day === day)
+    const daysAgo = (day) => daysBetween(day, today)
+
+    // the live scores: food and sleep are null when nothing was logged today
+    // or yesterday, and mood is null when any other score is
+    const eaten = on(food, today) ?? { water_ml: 0, protein_g: 0, carbs_g: 0, fat_g: 0, calories: 0 }
+    const night = sleep.filter((s) => daysAgo(s.day) <= 1).sort((a, b) => daysAgo(a.day) - daysAgo(b.day))[0]
+    const fitness = gymScoreOn(today, training, targets.gym_days)
+    const fed = food.some((f) => daysAgo(f.day) <= 1) ? fedScore({ eaten, targets, hour }) : null
+    const energy = night
+      ? energyScore({ slept: night.hours, target: targets.sleep_h, daysAgo: daysAgo(night.day), hour })
       : null
 
+    // one set of scores per day, oldest first
+    const days = Array.from({ length: DAYS_SCORED }, (_, i) => {
+      const date = new Date(today)
+      date.setUTCDate(date.getUTCDate() - (DAYS_SCORED - 1 - i))
+      const day = date.toISOString().slice(0, 10)
+      const scores = dayScores({
+        day, training, targets, food: on(food, day), sleep: on(sleep, day),
+        hour: day === today ? hour : undefined,
+      })
+      return { day, ...scores }
+    })
+    await saveScores(req.userId, days)
+
+    // this week so far, Monday first. Always inside the 7 days above.
+    const mondayFirst = (new Date(today).getUTCDay() + 6) % 7
+    const week = days.slice(DAYS_SCORED - 1 - mondayFirst)
+    const inWeek = (rows) => rows.filter((row) => row.day >= week[0].day)
+    const weekOf = (score) => Array.from({ length: 7 }, (_, i) => (week[i] ? score(week[i]) : null))
+
+    const live = workout?.live ? workout : null
     res.set('Cache-Control', 'no-store')
     res.json({
-      v: 1,
+      v: 2,
       now: new Date().toISOString(),
-      next_poll_s: nextPoll(hour),
-      stats: {
-        fed,
-        energy,
-        mood: moodScore(fitness, fed, energy),
-        fitness,
+      next_poll_s: nextPoll(hour, Boolean(live)),
+      stats: { fed, energy, mood: moodScore(fitness, fed, energy), fitness },
+      // minutes since the last set. null while still training, so Perry rests afterwards
+      workout_min: workout && !live ? workout.minutes_since : null,
+      today: {
+        sessions_7d: training.filter((t) => daysAgo(t.day) < 7).length,
+        sessions_goal: targets.gym_days,
+        kcal: Math.round(eaten.calories),
+        protein_g: Math.round(eaten.protein_g),
+        carbs_g: Math.round(eaten.carbs_g),
+        fat_g: Math.round(eaten.fat_g),
+        sleep_min: night ? Math.round(night.hours * 60) : null,
+        bed: night?.bed ?? null,
+        wake: night?.wake ?? null,
+        gym_min: on(training, today) && workout ? workout.minutes_long : null,
+        sets: on(training, today)?.sets ?? 0,
+        streak: trainingStreak(today, training),
       },
-      workout_min: null,
-      today: { sessions_7d: sessions, sessions_goal: WEEKLY_GOAL },
+      // the workout going on right now, or null. Weights are in lbs.
+      live: live && {
+        elapsed_s: Math.round((Date.now() - live.started_at) / 1000),
+        set: live.current,
+      },
+      week: {
+        number: week_number,
+        fed: weekOf((d) => d.fed),
+        energy: weekOf((d) => d.energy),
+        mood: weekOf((d) => d.mood),
+        // only on days with a workout, so Perry can light up the days trained
+        fitness: weekOf((d) => (on(training, d.day) ? d.fitness : null)),
+        // averages over the days that have something logged
+        sleep_min: average(inWeek(sleep).map((s) => s.hours * 60)),
+        kcal: average(inWeek(food).filter((f) => f.meals > 0).map((f) => f.calories)),
+        sessions: inWeek(training).length,
+      },
     })
   } catch (err) {
     console.error(err)

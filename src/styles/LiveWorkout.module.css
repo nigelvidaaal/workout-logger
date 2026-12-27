@@ -1,0 +1,38 @@
+.live {
+  border-color: var(--accent);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.small {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.liveTitle {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.minutes {
+  flex-shrink: 0;
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.finishBtn {
+  width: 100%;
+}
+
+.outline,
+.outline:hover:not(:disabled) {
+  background: transparent;
+  border: 1px solid var(--border);
+}

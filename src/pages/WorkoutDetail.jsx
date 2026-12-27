@@ -5,6 +5,7 @@ import {
   getWorkout,
   deleteWorkout,
   renameWorkout,
+  setWorkoutFinished,
   createExercise,
   deleteExercise,
   createSet,
@@ -17,7 +18,18 @@ import styles from "../styles/WorkoutDetail.module.css";
 import confetti from "canvas-confetti";
 import { ExerciseSearch } from "../components/ExerciseSearch";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { LiveWorkout } from "../components/LiveWorkout";
 import { MUSCLE_GROUPS } from "../constants/muscleGroups";
+
+// the time of the last ticked set, like "5:31 PM", or null if none has one
+function lastSetTime(sets) {
+  const times = sets.filter((s) => s.completed_at).map((s) => new Date(s.completed_at));
+  if (times.length === 0) return null;
+  return new Date(Math.max(...times)).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export function WorkoutDetail() {
   // workout — single object containing { id, name, date, exercises: [] }
@@ -69,6 +81,13 @@ export function WorkoutDetail() {
   // in-progress typing that hasn't been saved yet, keyed by set id — falls
   // back to the server's value when there's no entry (see resolveFieldValue).
   const [drafts, setDrafts] = useState({});
+
+  // the current time, moved on every few seconds so the live card's minutes count up
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
 
   // token comes from auth context — passed to every API call
   const { token } = useAuth();
@@ -125,6 +144,15 @@ export function WorkoutDetail() {
       // field anyway so a manual merge would still need this refetch
       await fetchWorkout();
       setIsEditing(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleFinish(finished) {
+    try {
+      await setWorkoutFinished(token, id, finished);
+      await fetchWorkout();
     } catch (err) {
       setError(err.message);
     }
@@ -270,6 +298,11 @@ export function WorkoutDetail() {
   // if fetch succeeded but returned nothing
   if (!workout) return <div>Workout not found</div>;
 
+  // the exercise to mark "Now": the one the live card shows
+  const { live_until, current } = workout.progress ?? {};
+  const isLive = !workout.finished_at && now < new Date(live_until).getTime();
+  const currentId = isLive ? current?.exercise_id : null;
+
   return (
     <div className={styles.container}>
       {/* PR CONFETTI FX */}
@@ -360,6 +393,16 @@ export function WorkoutDetail() {
         </button>
       </div>
 
+      {/* only on a workout from the last day, the ones Perry can show */}
+      {workout.progress && (
+        <LiveWorkout
+          progress={workout.progress}
+          finishedAt={workout.finished_at}
+          now={now}
+          onFinish={handleFinish}
+        />
+      )}
+
       <form onSubmit={handleAddExercise} className={styles.addExerciseForm}>
         <ExerciseSearch
           value={exerciseName}
@@ -416,16 +459,28 @@ export function WorkoutDetail() {
         <div key={exercise.id} className={styles.exerciseCard}>
           <div className={styles.exerciseHeader}>
             <div className={styles.exerciseTitleWrap}>
-              <h3 className={styles.exerciseName}>{exercise.name}</h3>
+              <h3 className={styles.exerciseName}>
+                {exercise.name}
+                {exercise.id === currentId && (
+                  <span className={styles.nowTag}>Now</span>
+                )}
+              </h3>
               {/* muscle_group/equipment tags are simply omitted when there's no data
                   for them, rather than shown empty. */}
-              {(exercise.muscle_group || exercise.equipment) && (
+              {(exercise.muscle_group ||
+                exercise.equipment ||
+                lastSetTime(exercise.sets)) && (
                 <div className={styles.tagRow}>
                   {exercise.muscle_group && (
                     <span className={styles.tag}>{exercise.muscle_group}</span>
                   )}
                   {exercise.equipment && (
                     <span className={styles.tag}>{exercise.equipment}</span>
+                  )}
+                  {lastSetTime(exercise.sets) && (
+                    <span className={styles.tag}>
+                      Last set {lastSetTime(exercise.sets)}
+                    </span>
                   )}
                 </div>
               )}
