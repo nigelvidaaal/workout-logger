@@ -114,6 +114,17 @@ async function setup() {
       created_at TIMESTAMP DEFAULT NOW(),
       UNIQUE (user_id, catalog_id)
     );
+
+    -- Perry (the desk pet) — one row per device key, made by device-key.js.
+    -- Only a SHA-256 hash of the key is stored, never the key itself.
+    CREATE TABLE IF NOT EXISTS device_tokens (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      name TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMP DEFAULT NOW(),
+      last_seen_at TIMESTAMP
+    );
   `)
 
   console.log(' Tables created succesfully')

@@ -13,6 +13,7 @@ const catalogRouter = require('./routes/catalog')
 const analyticsRouter = require('./routes/analytics')
 const aiRouter = require('./routes/ai')
 const favoritesRouter = require('./routes/favorites') 
+const petRouter = require('./routes/pet')
 
 const app = express()
 
@@ -38,6 +39,9 @@ app.use('/api/favorites', favoritesRouter) // NEW
 
 // ai chat helper
 app.use('/api/ai', aiRouter)
+
+// Perry, the desk pet — uses its own device key instead of a login
+app.use('/api/pet', petRouter)
 
 
 // backend CORS 
